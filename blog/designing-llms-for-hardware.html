@@ -630,7 +630,7 @@
           <figcaption id="fig-gpus-cap">The setup of the worked example: \(N = 128\) experts spread over \(64\) GPUs, with each token sent to \(K = 8\) of them.</figcaption>
         </figure>
         <div class="mc-part mc-context">
-          <p><strong>How much compute is there in a forward pass?</strong> For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \((2\, t_{\text{exp}}\, d\, m)\) FLOPs (one multiplication and one addition per term), so on a GPU:</p>
+          <p><strong>How much compute is there in a forward pass?</strong> For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \((2\, t_{\text{exp}}\, d\, m)\) FLOPs (one multiplication and one addition per term), so on a GPU, the compute cost is:</p>
           \[ \begin{aligned}
             C_{\text{GPU}} &= 2 && \text{\# of experts} \\
             &{}\times 2 && \text{\# of matrix multiplications} \\
@@ -646,7 +646,7 @@
             <li>write the intermediate tokens and read them back: \(2 \times t_{\text{exp}}\, m \times 0.5 = t_{\text{exp}}\, m\) bytes</li>
             <li>write the output tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
           </ul>
-          <p>So for the two experts on a GPU:</p>
+          <p>So for the two experts on a GPU, the memory cost is:</p>
           \[ M_{\text{GPU}} = 2\,\big(d\, m + t_{\text{exp}}\,(d + m)\big) \]
         </div>
         <p>The arithmetic intensity is then</p>
@@ -721,6 +721,7 @@
         <h2>LatentMoE architecture and results</h2>
         <p>To improve inference speed, principles 1 and 2 suggest to reduce both memory traffic and communication costs. Memory traffic scales with \(d\) and <span class="nowrap">\(m\),</span> while communication scales with \(K\) and <span class="nowrap">\(d\).</span> However, principle 3 cautions against reducing either \(K\) or <span class="nowrap">\(m\),</span> as doing so would likely degrade model quality.</p>
         <p>Thus, the authors choose to reduce <span class="nowrap">\(d\):</span> each token is first down-projected from \(d\) to a smaller latent dimension <span class="nowrap">\(\ell\),</span> sent to its experts and processed, and then up-projected back to \(d\) after the MoE block. Following principle 3, they warn against reducing \(d\) too much, to prevent quality collapse, and suggest a compression ratio <span class="nowrap">\(\alpha = d/\ell \le 4\).</span></p>
+        <p>They experimentally validate this change on two models: one with 16B total and 2B active parameters, and a larger one with 95B total and 8B active parameters. To keep the total number of parameters the same after reducing \(d\), they also increase the number of experts \(N\) by <span class="nowrap">\(\alpha\).</span> They call this version LatentMoE-eff (from efficient). In both cases, reducing \(d\) mostly preserves accuracy, measured by validation loss and benchmark performance, while speeding up inference (see <a class="cite" href="#note-speedup">the note at the end</a>).</p>
         <figure class="diagram" aria-labelledby="fig-arch-cap">
           <svg viewBox="0 0 640 236" role="img" aria-label="Two pipelines. Standard MoE: a token of dimension d is dispatched all-to-all in dimension d to N experts, K of them active, and combined back in dimension d. LatentMoE-eff: the token is first projected from d down to a smaller latent dimension l, dispatched and combined in dimension l, processed by alpha times N experts with K active, and projected back up to d.">
             <defs><marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
@@ -775,7 +776,6 @@
           </svg>
           <figcaption id="fig-arch-cap">Standard MoE vs. LatentMoE-eff architecture. Adapted from Figure 1 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
         </figure>
-        <p>They experimentally validate this change on two models: one with 16B total and 2B active parameters, and a larger one with 95B total and 8B active parameters. To keep the total number of parameters the same after reducing \(d\), they also increase the number of experts \(N\) by <span class="nowrap">\(\alpha\).</span> They call this version LatentMoE-eff (from efficient). In both cases, reducing \(d\) mostly preserves accuracy, measured by validation loss and benchmark performance, while speeding up inference (see <a class="cite" href="#note-speedup">the note at the end</a>).</p>
         <p>If, however, we want to keep the inference cost the same and instead increase accuracy, they suggest reducing \(d\) by a factor \(\alpha\) and increasing both \(K\) and \(N\) by <span class="nowrap">\(\alpha\).</span> They call this version LatentMoE-acc (from accurate). In this case, the FLOPs per token <span class="nowrap">\((\propto K \ell m)\),</span> the total parameters \((\propto N \ell m)\) and the communication \((\propto t K \ell)\) all stay the same as in the original model, but accuracy increases, as of principle 4. This is experimentally validated, as the authors show that LatentMoE-acc increases benchmark performance on a 95B model and keeps throughput close to that of a standard MoE on a 73B hybrid model, as seen in the figures below.</p>
         <div class="figure-row">
         <figure class="diagram" aria-labelledby="fig-bench-cap">
@@ -859,7 +859,7 @@
         </div>
 
         <h2>Conclusion</h2>
-        <p>While this post dives into the technical details of the LatentMoE paper, I believe it is just one of many examples of recent changes to the standard transformer that also take into account how the model will be deployed, on hardware where compute and memory bandwidth are fixed. And more broadly, throughput, latency and accuracy form a trade-off that needs to be balanced in such systems, depending on what their end purpose is.</p>
+        <p>While this post dives into the technical details of the LatentMoE paper, I believe it is just one of many examples of a broader shift: changes to the standard transformer are now designed not only for accuracy, but also for the hardware the model will be deployed on. LatentMoE does this by reducing how much data is moved and communicated, which is what limits inference in low-latency settings. More broadly, throughput, latency and accuracy form a trade-off that needs to be balanced in such systems, and the right balance depends on what the model will be used for, as the two LatentMoE variants show: one optimises for speed, the other for accuracy.</p>
 
         <h3>Note</h3>
         <p>This post is based on “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>). The diagrams were generated with Claude Code, and the results plots are redrawn from the paper’s tables.</p>
