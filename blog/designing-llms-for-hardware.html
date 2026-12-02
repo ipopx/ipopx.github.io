@@ -426,7 +426,7 @@
         <h2>A worked example: one MoE layer on 64 GPUs</h2>
         <p>Next, I will work through the details of an example from the paper, showing how the roofline model looks in practice for a standard MoE layer.</p>
         <p>Assume we work in FP4 precision on NVIDIA GB200 GPUs, which have a peak FP4 Tensor Core throughput of \(X = 10\) PFLOPs/s and an HBM memory bandwidth of \(BW = 8\) TB/s. The arithmetic intensity threshold of the hardware is thus</p>
-        \[ \frac{X}{BW} = \frac{10 \times 10^{15}}{8 \times 10^{12}} = 1250 \ \text{FLOPs/byte}. \]
+        \[ \frac{X}{BW} = \frac{10 \times 10^{15}}{8 \times 10^{12}} = 1250 \ \text{FLOPs/byte} \]
         <p>Assume we have \(N = 128\) experts, distributed \(2\) per GPU across \(64\) GPUs, and that each token is routed to \(K = 8\) active experts. Each expert is a small feed-forward network: a linear projection from the token hidden dimension \(d = 4096\) to a smaller intermediate dimension \(m = 1536\) (a \(d \times m\) matrix), followed by a projection back from \(m\) to \(d\) (an \(m \times d\) matrix).</p>
         <p>Assume we are processing \(t\) tokens of hidden dimension \(d\), in one forward pass across all \(64\) GPUs. On average, an expert receives \(t_{\text{exp}} = \frac{K}{N}\, t\) tokens (if we assume each expert is activated equally often), and thus each GPU processes \(2\,t_{\text{exp}}\) tokens for its two experts.</p>
         <figure class="diagram" aria-labelledby="fig-gpus-cap">
@@ -630,11 +630,16 @@
           <figcaption id="fig-gpus-cap">The setup of the worked example: \(N = 128\) experts spread over \(64\) GPUs, with each token sent to \(K = 8\) of them.</figcaption>
         </figure>
         <div class="mc-part mc-context">
-          <p>How much compute is there in a forward pass? For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \((2\, t_{\text{exp}}\, d\, m)\) FLOPs (one multiplication and one addition per term), so on a GPU:</p>
-          \[ C_{\text{GPU}} = \underbrace{2}_{\text{2 experts}} \cdot \underbrace{2}_{\text{2 matrix multiplications}} \cdot \underbrace{2\, t_{\text{exp}}\, d\, m}_{\text{cost of one matrix multiplication}} = 8\, t_{\text{exp}}\, d\, m \]
+          <p><strong>How much compute is there in a forward pass?</strong> For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \((2\, t_{\text{exp}}\, d\, m)\) FLOPs (one multiplication and one addition per term), so on a GPU:</p>
+          \[ \begin{aligned}
+            C_{\text{GPU}} &= 2 && \text{\# of experts} \\
+            &{}\times 2 && \text{\# of matrix multiplications} \\
+            &{}\times 2\, t_{\text{exp}}\, d\, m && \text{cost of one matrix multiplication} \\
+            &= 8\, t_{\text{exp}}\, d\, m
+          \end{aligned} \]
         </div>
         <div class="mc-part mc-context">
-          <p>How much data do we move in a forward pass? In FP4, each number takes \(0.5\) bytes. For each expert we need to:</p>
+          <p><strong>How much data do we move in a forward pass?</strong> In FP4, each number takes \(0.5\) bytes. For each expert we need to:</p>
           <ul>
             <li>read its two projection matrices: \(2\, d\, m \times 0.5 = d\, m\) bytes</li>
             <li>read the input tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
@@ -645,10 +650,10 @@
           \[ M_{\text{GPU}} = 2\,\big(d\, m + t_{\text{exp}}\,(d + m)\big) \]
         </div>
         <p>The arithmetic intensity is then</p>
-        \[ I = \frac{C_{\text{GPU}}}{M_{\text{GPU}}} = \frac{4\, t_{\text{exp}}\, d\, m}{d\, m + t_{\text{exp}}\,(d + m)}. \]
+        \[ I = \frac{C_{\text{GPU}}}{M_{\text{GPU}}} = \frac{4\, t_{\text{exp}}\, d\, m}{d\, m + t_{\text{exp}}\,(d + m)} \]
         <p>If this is bigger than \(1250\) we are compute-bound, which rearranges to \(t_{\text{exp}} > 434\), or, in terms of the total number of tokens, \(t = \frac{N}{K}\, t_{\text{exp}} > 6{,}900\). So the GPUs need to process around \(7\)k tokens per forward pass to reach the compute-bound regime, whereas in low-latency serving, a forward pass usually holds only a few hundred tokens.</p>
         <figure class="diagram" aria-labelledby="fig-roof-cap">
-          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. Points for 0.1, 0.2, 0.5, 1 and 2 thousand tokens per forward pass lie on the slope, in the memory-bound region; 6.9 thousand tokens reach the ridge, and 32 thousand tokens are compute-bound.">
+          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. Points for 0.1, 0.5 and 2 thousand tokens per forward pass lie on the slope, in the memory-bound region; 6.9 thousand tokens reach the ridge, and 32 thousand tokens are compute-bound.">
             <defs><marker id="arrow-roof" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <rect class="d-band" x="70" y="52" width="418.1" height="193"/>
             <line class="d-grid" x1="70" y1="245.0" x2="610" y2="245.0"/>
@@ -681,12 +686,8 @@
             <text class="d-label d-accent" x="610" y="99.5714" text-anchor="end">10 PFLOPs/s</text>
             <circle cx="258.4" cy="173.4" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 100 tokens: I ≈ 25 FLOPs/byte, 0.20 PFLOPs/s</title></circle>
             <text class="d-label" x="266.4" y="190.4" text-anchor="start">t = 0.1k</text>
-            <circle cx="298.7" cy="156.9" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 200 tokens: I ≈ 49 FLOPs/byte, 0.40 PFLOPs/s</title></circle>
-            <text class="d-label" x="306.7" y="173.9" text-anchor="start">t = 0.2k</text>
             <circle cx="351.5" cy="135.4" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 500 tokens: I ≈ 122 FLOPs/byte, 0.97 PFLOPs/s</title></circle>
             <text class="d-label" x="359.5" y="152.4" text-anchor="start">t = 0.5k</text>
-            <circle cx="390.5" cy="119.4" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 1,000 tokens: I ≈ 237 FLOPs/byte, 1.89 PFLOPs/s</title></circle>
-            <text class="d-label" x="398.5" y="136.4" text-anchor="start">t = 1k</text>
             <circle cx="428.1" cy="104.1" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 2,000 tokens: I ≈ 450 FLOPs/byte, 3.60 PFLOPs/s</title></circle>
             <text class="d-label" x="436.1" y="121.1" text-anchor="start">t = 2k</text>
             <circle cx="488.1" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 6,944 tokens: I ≈ 1250 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
@@ -699,20 +700,28 @@
 
         <h2>Design principles for a hardware-aware MoE</h2>
         <p>Taking this roofline model into account, the authors suggest a few design principles for hardware-software co-design of MoE transformers:</p>
-        <ol>
-          <li><strong>Decrease the data movement</strong> \(M_{\text{GPU}} \propto d\, m + t_{\text{exp}}\,(d + m)\). Why? As we saw earlier, you need a lot of tokens to reach the compute-bound regime, so in low-latency serving scenarios (which is usually the case, as platforms try to answer quickly to keep users on their platform), inference is dominated by the cost of moving data, because the number of tokens per forward pass is usually far below the threshold (around 7k tokens in the example above). This cost depends on the hidden dimensions \(d\) and \(m\) we choose for our model. This also motivates why accuracy per parameter is an important metric to look at.</li>
-          <li><strong>Decrease the communication.</strong> If the MoE deployment is distributed (i.e. experts are on different GPUs), it is also important to minimize the data sent all-to-all between GPUs: each token is dispatched to the GPUs holding its \(K\) experts, and at the end of expert processing, the results are sent back and combined. The reason is the same as before: we don’t want this communication to take longer than the actual compute time of the experts, even in the compute-bound (high-throughput) regime. This volume is proportional to
-            \[ M_{\text{comm}} \propto \frac{t \cdot K \cdot d}{\#\text{GPUs}}. \]
-            Consequently, communication overhead can be reduced by reducing the routed hidden dimension \(d\) or the number of active experts \(K\) (when you can’t increase the number of GPUs :) ). Note that \(m\) does not appear here, as tokens travel between GPUs in dimension \(d\).</li>
-          <li><strong>Keep \(K \cdot m\) fixed</strong>, to preserve model quality. The authors argue that classical results (<a class="cite" href="#ref-barron1993">Barron, 1993</a>) show that one-hidden-layer networks with \(u\) nonlinear units achieve a mean-squared error of \(O(1/u)\), independent of the input dimension \(d\). Since each token goes through \(K\) active experts, and each expert projects the token to hidden dimension \(m\) and applies a nonlinear activation on each dimension, this gives \(u = K \cdot m\).</li>
-          <li><strong>Don’t reduce \(d\) too much.</strong> Each task needs features of a certain effective rank, and if \(d\) goes below it, model quality collapses.</li>
-          <li><strong>Scale both \(N\) and \(K\).</strong> Lastly, scaling both the number of experts \(N\) and the number of active experts per token \(K\) can enhance model quality, because the MoE architecture benefits from combinatorial sparsity: there are \(\binom{N}{K}\) possible expert combinations per token, so scaling both \(N\) and \(K\) by a factor \(\alpha\) increases the number of combinations exponentially:
-            \[ \binom{\alpha N}{\alpha K} \ge \binom{N}{K}^{\alpha}. \]</li>
-        </ol>
+        <div class="mc-part mc-context">
+          <p><strong>1. Decrease the data movement</strong><br>As we saw earlier, in low-latency serving scenarios (which is usually the case), inference is dominated by the cost of moving data. This cost is given by</p>
+          \[ M_{\text{GPU}} = 2\,\big(d\, m + t_{\text{exp}}\,(d + m)\big) \]
+          <p>which depends on the hidden dimensions \(d\) and \(m\) we choose for our model.</p>
+        </div>
+        <div class="mc-part mc-context">
+          <p><strong>2. Decrease the communication overhead</strong><br>If the MoE deployment is distributed (i.e. experts are on different GPUs), it is also important to minimize the all-to-all communication between GPUs: each token is dispatched to the GPUs holding its \(K\) experts, and at the end of expert processing, the results are sent back and combined. As before, we don’t want this communication to take longer than the actual compute time of the experts. This data volume is proportional to</p>
+          \[ M_{\text{comm}} \propto \frac{t \cdot K \cdot d}{\#\text{GPUs}} \]
+          <p>which depends on the hidden dimension \(d\) and the number of active experts \(K\).</p>
+        </div>
+        <div class="mc-part mc-context">
+          <p><strong>3. Preserve model quality</strong><br>The authors argue that classical results (<a class="cite" href="#ref-barron1993">Barron, 1993</a>) show that one-hidden-layer networks with \(u\) nonlinear units achieve a mean-squared error of \(O(1/u)\), independent of the input dimension \(d\). Since each token goes through \(K\) active experts, and each expert projects it to dimension \(m\) and applies a nonlinear activation on each dimension, this gives \(u = K \cdot m\). This suggests we should keep \(K \cdot m\) fixed. Moreover, the authors warn that \(d\) should not be reduced arbitrarily: below a certain threshold, we compress the degrees of freedom too much and model quality collapses.</p>
+        </div>
+        <div class="mc-part mc-context">
+          <p><strong>4. Scale the number of experts</strong><br>Scaling both the number of experts \(N\) and the number of active experts per token \(K\) can improve model quality, because MoEs benefit from combinatorial sparsity: each token can be routed to one of \(\binom{N}{K}\) possible expert combinations, so scaling both \(N\) and \(K\) by a factor \(\alpha\) increases this number exponentially:</p>
+          \[ \binom{\alpha N}{\alpha K} \ge \binom{N}{K}^{\alpha} \]
+        </div>
 
-        <h2>LatentMoE: shrink the hidden dimension, spend the savings on experts</h2>
-        <p>To improve inference speed, principles 1 and 2 say to reduce both memory traffic and communication costs. Memory traffic scales with \(d\) and \(m\), while communication scales with \(K\) and \(d\). However, principle 3 cautions against reducing either \(K\) or \(m\), as doing so would likely degrade model quality.</p>
-        <p>Thus, they choose to reduce \(d\): each token is first down-projected from \(d\) to a smaller latent dimension \(\ell\), sent to its experts and processed there in dimension \(\ell\), and then up-projected back to \(d\) after the MoE block. The router still sees the full token in dimension \(d\), as it is not part of the bottleneck. Following principle 4, they warn against reducing \(d\) too much, to prevent quality collapse, and suggest a compression ratio \(\alpha = d/\ell \le 4\). They experimentally validate that reducing \(d\) (while increasing the number of experts \(N\) by \(\alpha\), to keep the total number of parameters the same) mostly preserves accuracy, measured through validation loss curves and benchmarks, while using fewer FLOPs per token. They do this on a model with 16B total and 2B active parameters (with hyperparameters from DeepSeek-V2-Lite), and on a larger model with 95B total and 8B active parameters. Note that the paper doesn’t time this variant directly: the expected speed-up comes from the analysis above.</p>
+        <h2>LatentMoE architecture and results</h2>
+        <p>To improve inference speed, principles 1 and 2 suggest to reduce both memory traffic and communication costs. Memory traffic scales with \(d\) and \(m\), while communication scales with \(K\) and \(d\). However, principle 3 cautions against reducing either \(K\) or \(m\), as doing so would likely degrade model quality.</p>
+        <p>Thus, the authors choose to reduce \(d\): each token is first down-projected from \(d\) to a smaller latent dimension \(\ell\), sent to its experts and processed, and then up-projected back to \(d\) after the MoE block. Following principle 3, they warn against reducing \(d\) too much, to prevent quality collapse, and suggest a compression ratio \(\alpha = d/\ell \le 4\).</p>
+        <p>They experimentally validate this change on two models: one with 16B total and 2B active parameters, and a larger one with 95B total and 8B active parameters. To keep the total number of parameters the same, they also increase the number of experts \(N\) by \(\alpha\). In both cases, reducing \(d\) mostly preserves accuracy, measured by validation loss and benchmark performance, while speeding up inference (see <a class="cite" href="#note-speedup">the note at the end</a>).</p>
         <figure class="diagram" aria-labelledby="fig-arch-cap">
           <svg viewBox="0 0 640 236" role="img" aria-label="Two pipelines. Standard MoE: a token of dimension d is sent all-to-all in dimension d to N experts, K of them active, each with d by m weights, and returned in dimension d. LatentMoE: the token is first down-projected from d to a smaller l, sent and returned in dimension l, processed by alpha times N experts with alpha times K active, each with l by m weights, and up-projected back to d.">
             <defs><marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
@@ -767,7 +776,7 @@
           </svg>
           <figcaption id="fig-arch-cap">Standard MoE vs. LatentMoE, in its accuracy-oriented version. Highlighted: what changes. Adapted from Figure 1 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
         </figure>
-        <p>If, however, we want to keep the cost the same but increase model accuracy, they suggest to simultaneously reduce \(d\) by a factor \(\alpha\) and increase both \(K\) and \(N\) by a factor \(\alpha\) (principle 5). Since every expert now works in dimension \(\ell = d/\alpha\), but there are \(\alpha\) times more of them, the FLOPs per token \((\propto K \ell m)\), the total parameters \((\propto N \ell m)\) and the communication \((\propto t K \ell)\) all stay the same as in the original model. They validate this on the same models: on the 95B model, for example, it improves MMLU-Pro from 29.3 to 34.9 and MMLU from 59.0 to 62.2, with the same number of active and total parameters. Measured on two H100 GPUs with vLLM, its throughput is close to that of a standard MoE: between about 12% slower and 4% faster, depending on the number of concurrent requests.</p>
+        <p>If, however, we want to keep the inference cost the same and instead increase accuracy, they suggest reducing \(d\) by a factor \(\alpha\) and increasing both \(K\) and \(N\) by \(\alpha\). In this case, the FLOPs per token \((\propto K \ell m)\), the total parameters \((\propto N \ell m)\) and the communication \((\propto t K \ell)\) all stay the same as in the original model, but accuracy increases, as of principle 4. This is experimentally validated on the 95B model, where benchmark performance increases as seen in the figure below, and on a 73B model, where throughput stays close to that of a standard MoE (between about 12% slower and 4% faster, depending on the number of concurrent requests).</p>
         <figure class="diagram" aria-labelledby="fig-bench-cap">
           <svg viewBox="0 0 640 250" role="img" aria-label="Grouped bar chart of benchmark scores for the 95B-total, 8B-active model after 300B training tokens. Standard MoE versus LatentMoE at the same cost: MMLU-Pro 29.3 versus 34.9, MMLU 59.0 versus 62.2, Code 40.3 versus 41.5, Math 64.4 versus 64.9, Commonsense 74.3 versus 75.2.">
             <rect class="d-bar-base" x="300" y="6" width="12" height="12" rx="2"/>
@@ -806,43 +815,7 @@
             <text class="d-label" x="569" y="43.327" text-anchor="middle">+0.9</text>
             <text class="d-label" x="569" y="246" text-anchor="middle">Commonsense</text>
           </svg>
-          <figcaption id="fig-bench-cap">Benchmark scores of the 95B-total, 8B-active model after 300B training tokens, with the same number of active and total parameters. Redrawn from Table 3 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
-        </figure>
-        <figure class="diagram" aria-labelledby="fig-tput-cap">
-          <svg viewBox="0 0 640 268" role="img" aria-label="Line chart of measured throughput in tokens per second per GPU versus number of concurrent requests (1, 4, 16, 64, 128) on two H100 GPUs with vLLM. Standard MoE: 207, 510, 1205, 1549, 1726. LatentMoE: 182, 529, 1131, 1570, 1626. The two lines nearly overlap.">
-            <line class="d-axis" x1="70" y1="214.0" x2="530" y2="214.0"/>
-            <text class="d-label" x="62" y="218" text-anchor="end">0</text>
-            <line class="d-grid" x1="70" y1="168.0" x2="530" y2="168.0"/>
-            <text class="d-label" x="62" y="172" text-anchor="end">500</text>
-            <line class="d-grid" x1="70" y1="122.0" x2="530" y2="122.0"/>
-            <text class="d-label" x="62" y="126" text-anchor="end">1,000</text>
-            <line class="d-grid" x1="70" y1="76.0" x2="530" y2="76.0"/>
-            <text class="d-label" x="62" y="80" text-anchor="end">1,500</text>
-            <line class="d-grid" x1="70" y1="30.0" x2="530" y2="30.0"/>
-            <text class="d-label" x="62" y="34" text-anchor="end">2,000</text>
-            <text class="d-label" x="70" y="232" text-anchor="middle">1</text>
-            <text class="d-label" x="185" y="232" text-anchor="middle">4</text>
-            <text class="d-label" x="300" y="232" text-anchor="middle">16</text>
-            <text class="d-label" x="415" y="232" text-anchor="middle">64</text>
-            <text class="d-label" x="530" y="232" text-anchor="middle">128</text>
-            <text class="d-label" x="300" y="254" text-anchor="middle">concurrent requests</text>
-            <text class="d-label" transform="translate(16 122.0) rotate(-90)" text-anchor="middle">tokens/s per GPU</text>
-            <polyline class="d-line-base" points="70.0,195.0 185.0,167.1 300.0,103.2 415.0,71.5 530.0,55.2"/>
-            <circle cx="70.0" cy="195.0" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 1 concurrent: 206.6 tokens/s/GPU</title></circle>
-            <circle cx="185.0" cy="167.1" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 4 concurrent: 509.8 tokens/s/GPU</title></circle>
-            <circle cx="300.0" cy="103.2" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 16 concurrent: 1,204.6 tokens/s/GPU</title></circle>
-            <circle cx="415.0" cy="71.5" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 64 concurrent: 1,549.3 tokens/s/GPU</title></circle>
-            <circle cx="530.0" cy="55.2" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 128 concurrent: 1,725.9 tokens/s/GPU</title></circle>
-            <polyline class="d-line-accent" points="70.0,197.3 185.0,165.4 300.0,110.0 415.0,69.6 530.0,64.4"/>
-            <circle cx="70.0" cy="197.3" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 1 concurrent: 181.6 tokens/s/GPU</title></circle>
-            <circle cx="185.0" cy="165.4" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 4 concurrent: 528.5 tokens/s/GPU</title></circle>
-            <circle cx="300.0" cy="110.0" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 16 concurrent: 1,130.8 tokens/s/GPU</title></circle>
-            <circle cx="415.0" cy="69.6" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 64 concurrent: 1,569.6 tokens/s/GPU</title></circle>
-            <circle cx="530.0" cy="64.4" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 128 concurrent: 1,625.8 tokens/s/GPU</title></circle>
-            <text class="d-label" x="540" y="53.2172">standard MoE</text>
-            <text class="d-label" x="540" y="78.4264">LatentMoE</text>
-          </svg>
-          <figcaption id="fig-tput-cap">Measured serving throughput of the 73B hybrid model on two H100 GPUs (vLLM, FP8): LatentMoE is about as fast as a standard MoE. Redrawn from Table 5 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
+          <figcaption id="fig-bench-cap">Benchmark scores of the 95B-total, 8B-active model under the standard MoE and LatentMoE architectures. Redrawn from Table 3 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
         </figure>
 
         <h2>Conclusion</h2>
@@ -851,8 +824,9 @@
         <h3>Note</h3>
         <p>This post is largely based on “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>). The diagrams were generated with Claude Code, and the results plots are redrawn from the paper’s tables (CC BY 4.0).</p>
 
-        <details class="refs" id="computation-note">
-          <summary><h2>A note on the computation details</h2></summary>
+        <details class="refs" id="paper-notes">
+          <summary><h2>A note on some paper details</h2></summary>
+          <p class="aside" id="note-speedup">For the LatentMoE variant that only reduces \(d\), the paper doesn’t actually measure the speed-up: it is inferred only from the theoretical analysis.</p>
           <p class="aside">The paper’s own version of the worked example arrives at a higher threshold. It counts the memory traffic of both projection matrices of each expert, but the compute of only one of its two matrix multiplications, i.e. \(2\,t_{\text{exp}}\,d\,m\) FLOPs per expert instead of \(4\,t_{\text{exp}}\,d\,m\). This halves the arithmetic intensity to \(I = \frac{2\,t_{\text{exp}}\,d\,m}{d\,m + t_{\text{exp}}(d+m)}\), and the compute-bound condition becomes \(t_{\text{exp}} > 1418\), i.e. \(t > 22.7\)k tokens per forward pass. Here I count both matrix multiplications, since both weight matrices are read from memory. Either way, the conclusion is the same: reaching the compute-bound regime takes thousands of tokens per forward pass, far more than a low-latency forward pass usually has.</p>
         </details>
 
