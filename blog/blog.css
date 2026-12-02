@@ -249,10 +249,8 @@
 }
 .mc-label {
   display: block; margin-bottom: 0.15rem;
-  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: inherit; font-weight: 600; color: var(--text);
 }
-.mc-fix .mc-label { color: var(--accent); }
 .post-body .method-body figure.diagram { margin: 0.7rem 0 0; background: var(--bg); padding: 0.8rem 0.8rem 0.6rem; }
 .diagram .d-bar-base { fill: color-mix(in srgb, var(--text-muted) 40%, var(--surface)); }
 .diagram .d-bar-accent { fill: var(--accent); }
