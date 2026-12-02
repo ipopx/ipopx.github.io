@@ -78,7 +78,7 @@
                 <div class="method-body">
                   <div class="mc-part mc-context">
                     <span class="mc-label">Context</span>
-                    <p>When computing attention on \(N\) tokens, standard attention materializes an \(N \times N\) matrix of attention scores in memory. This is very inefficient, and for very long contexts sometimes not even possible: models nowadays use context sizes of up to \(N = 10^6\) tokens, which means that in 16-bit precision, a single attention matrix would take \(10^{12} \times 2\) bytes \(= 2\) TB of memory, whereas even the biggest GPUs today have less than 300 GB, like the NVIDIA Blackwell Ultra (B300) or the AMD Instinct MI350X (288 GB each).</p>
+                    <p>When computing attention on \(N\) tokens, standard attention materializes an \(N \times N\) matrix of attention scores in memory. This is very inefficient, and for very long contexts sometimes not even possible: models nowadays use context sizes of up to \(N = 10^6\) tokens, which means that in 16-bit precision, a single attention matrix would take \(10^{12} \times 2\) bytes \(= 2\) TB of memory, whereas even the biggest GPUs today have less than 300 GB, like the NVIDIA Blackwell Ultra (B300) or the AMD Instinct MI350X.</p>
                   </div>
                   <div class="mc-part mc-fix">
                     <span class="mc-label">Proposed fix</span>
@@ -102,10 +102,9 @@
                       <text class="d-label" x="51" y="162" text-anchor="middle">Q</text>
                       <rect class="d-box" x="72" y="96" width="120" height="124" rx="3"/>
                       <text class="d-label" x="132" y="154" text-anchor="middle">S = QKᵀ</text>
-                      <text class="d-label" x="132" y="172" text-anchor="middle">N × N</text>
                       <line class="d-stroke-muted" x1="196" y1="158" x2="254" y2="158" marker-end="url(#arrow-flash)"/>
                       <text class="d-label" x="225" y="148" text-anchor="middle">softmax</text>
-                      <text class="d-label" x="225" y="176" text-anchor="middle">· V</text>
+                      <text class="d-label" x="225" y="176" text-anchor="middle">V</text>
                       <rect class="d-box" x="262" y="96" width="22" height="124" rx="3"/>
                       <text class="d-label" x="273" y="162" text-anchor="middle">O</text>
 
@@ -123,15 +122,14 @@
                       <rect class="d-box-accent" x="402" y="126" width="30" height="30"/>
                       <text class="d-label d-accent" x="440" y="138">on-chip</text>
                       <text class="d-label d-accent" x="440" y="154">SRAM</text>
-                      <text class="d-label" x="452" y="200" text-anchor="middle">S, never stored</text>
                       <line class="d-stroke-muted" x1="516" y1="158" x2="574" y2="158" marker-end="url(#arrow-flash)"/>
                       <text class="d-label" x="545" y="148" text-anchor="middle">softmax</text>
-                      <text class="d-label" x="545" y="176" text-anchor="middle">· V</text>
+                      <text class="d-label" x="545" y="176" text-anchor="middle">V</text>
                       <rect class="d-box" x="582" y="96" width="22" height="124" rx="3"/>
                       <rect class="d-box-accent" x="582" y="126" width="22" height="30"/>
                       <text class="d-label" x="593" y="190" text-anchor="middle">O</text>
                     </svg>
-                    <figcaption id="fig-flash-cap">Standard attention computes and stores the full \(N \times N\) matrix \(S\) in the GPU’s main memory. FlashAttention computes it one block at a time in fast on-chip memory (highlighted), so the full matrix is never stored.</figcaption>
+                    <figcaption id="fig-flash-cap">Standard attention computes and stores the full \(N \times N\) matrix \(S\) in the GPU’s main memory. FlashAttention computes it one block at a time in fast on-chip memory (highlighted in red), so the full matrix is never stored.</figcaption>
                   </figure>
                 </div>
               </details>
@@ -154,13 +152,14 @@
                     <p>Nowadays, the KV cache is usually stored in a PagedAttention manner (<a class="cite" href="#ref-kwon2023">Kwon et al., 2023</a>): the cache is split into small fixed-size blocks that are allocated as the sequence grows, to avoid pre-allocating in advance a fixed amount of physical memory for the longest possible sequence.</p>
                   </div>
                   <figure class="diagram" aria-labelledby="fig-kv-cap">
-                    <svg viewBox="0 0 640 134" role="img" aria-label="One decoding step with KV cache. The tokens The, cat and sat already have their keys and values in the KV cache. The current token, on, computes a query, key and value; its key and value join the cache, and attention combines its query with all cached keys and values to produce the next token, the.">
+                    <svg viewBox="0 0 640 144" role="img" aria-label="One decoding step with the KV cache. The tokens The, cat and sat already have their keys and values in the KV cache. The current token, on, computes a query, key and value; its key and value join the cache, and attention combines its query with all cached keys and values to produce the next token, the.">
                       <defs>
                         <marker id="arrow-kv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                           <path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/>
                         </marker>
                       </defs>
-                      <text class="d-title" x="10" y="18">One decoding step with KV cache</text>
+                      <text class="d-title" x="10" y="18">One decoding step with the KV cache</text>
+                      <g transform="translate(0 10)">
                       <rect class="d-box" x="20" y="30" width="62" height="28" rx="6"/><text class="d-label" x="51" y="49" text-anchor="middle">The</text>
                       <rect class="d-box" x="90" y="30" width="62" height="28" rx="6"/><text class="d-label" x="121" y="49" text-anchor="middle">cat</text>
                       <rect class="d-box" x="160" y="30" width="62" height="28" rx="6"/><text class="d-label" x="191" y="49" text-anchor="middle">sat</text>
@@ -189,8 +188,9 @@
                       <line class="d-stroke-muted" x1="512" y1="88" x2="546" y2="88" marker-end="url(#arrow-kv)"/>
                       <rect class="d-box d-dashed" x="550" y="74" width="70" height="28" rx="6"/><text class="d-label" x="585" y="92" text-anchor="middle">the</text>
                       <text class="d-label" x="585" y="120" text-anchor="middle">next token</text>
+                      </g>
                     </svg>
-                    <figcaption id="fig-kv-cap">At each step, only the current token’s query, key and value are computed; the keys and values of past tokens come from the cache.</figcaption>
+                    <figcaption id="fig-kv-cap">At each step, only the current token’s query, key and value are computed, whereas the keys and values of past tokens come from the cache.</figcaption>
                   </figure>
                 </div>
               </details>
@@ -212,8 +212,10 @@
                     <p>Continuous batching (<a class="cite" href="#ref-yu2022">Yu et al., 2022</a>), which schedules requests at the level of single decoding steps: as soon as a request finishes, a new one takes its place in the batch at the very next step. As a side note, the popular inference framework vLLM is based on PagedAttention KV caching and continuous batching.</p>
                   </div>
                   <figure class="diagram" aria-labelledby="fig-batch-cap">
-                    <svg viewBox="0 0 640 358" role="img" aria-label="Timeline of four batch slots. With static batching, requests R1 to R4 start together; slots stay idle after short requests finish, until R2, the longest, finishes at step 7; then R5 to R8 start, and everything is done at step 13. With continuous batching, R5 starts at step 3 right after R1 finishes, R6 at step 4, R7 at step 5 and R8 at step 7, so everything is done at step 11, with no idle slots.">
+                    <svg viewBox="0 0 640 328" role="img" aria-label="Timeline of four batch slots. With static batching, requests R1 to R4 start together; slots stay idle after short requests finish, until R2, the longest, finishes at step 7; then R5 to R8 start, and everything is done at step 13. With continuous batching, R5 starts at step 3 right after R1 finishes, R6 at step 4, R7 at step 5 and R8 at step 7, so everything is done at step 11, with no idle slots.">
             <text class="d-title" x="10" y="20">Static batching</text>
+            <rect class="d-box-alt" x="526" y="8" width="26" height="14" rx="3"/>
+            <text class="d-label" x="560" y="20">idle slot</text>
             <text class="d-label" x="100" y="50" text-anchor="end">slot 1</text>
             <text class="d-label" x="100" y="74" text-anchor="end">slot 2</text>
             <text class="d-label" x="100" y="98" text-anchor="end">slot 3</text>
@@ -281,9 +283,7 @@
             <line class="d-axis" x1="552" y1="296" x2="552" y2="300"/>
             <line class="d-axis" x1="586" y1="296" x2="586" y2="300"/>
             <line class="d-axis" x1="620" y1="296" x2="620" y2="300"/>
-            <text class="d-label" x="365.0" y="318" text-anchor="middle">time (decoding steps) →</text>
-            <rect class="d-box-alt" x="110" y="330" width="26" height="14" rx="3"/>
-            <text class="d-label" x="144" y="342">idle slot</text>
+            <text class="d-label" x="365.0" y="318" text-anchor="middle">time →</text>
                     </svg>
                     <figcaption id="fig-batch-cap">When scheduling eight requests on four slots, static batching waits for the slowest request in each batch, whereas continuous batching refills a slot as soon as it frees up.</figcaption>
                   </figure>
@@ -308,7 +308,7 @@
                     <p>Another option is sparsification, which entails setting less important weights to zero, as in SparseGPT (<a class="cite" href="#ref-frantar2023sparsegpt">Frantar and Alistarh, 2023</a>).</p>
                   </div>
                   <figure class="diagram" aria-labelledby="fig-quant-cap">
-                    <svg viewBox="0 0 640 160" role="img" aria-label="A 3 by 3 block of 16-bit weights, such as 0.91, is quantized into 4-bit integers, such as 5, plus one scale s equal to 0.196. The integers are loaded on chip and dequantized as s times q: 0.196 times 5 equals 0.98, close to 0.91.">
+                    <svg viewBox="0 0 640 160" role="img" aria-label="A 3 by 3 block of 16-bit weights, such as 0.91, is quantized into 4-bit integers, such as 5, plus one scale s equal to 0.196. The integers are loaded on chip and dequantized by multiplying by the scale: 5 times 0.196 equals 0.98, close to the original 0.91.">
                       <defs>
                         <marker id="arrow-quant" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                           <path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/>
@@ -340,13 +340,19 @@
                       <rect class="d-box" x="278" y="102" width="32" height="26"/><text class="d-label" x="294" y="120" text-anchor="middle">−5</text>
                       <text class="d-label" x="262" y="148" text-anchor="middle">+ one scale s = 0.196</text>
 
-                      <line class="d-stroke-muted" x1="322" y1="89" x2="412" y2="89" marker-end="url(#arrow-quant)"/>
-                      <text class="d-label" x="367" y="80" text-anchor="middle">load</text>
+                      <line class="d-stroke-muted" x1="322" y1="89" x2="408" y2="89" marker-end="url(#arrow-quant)"/>
+                      <text class="d-label" x="365" y="80" text-anchor="middle">load</text>
 
-                      <text class="d-label" x="523" y="40" text-anchor="middle">on-chip</text>
-                      <rect class="d-box-accent" x="420" y="50" width="206" height="78" rx="6"/>
-                      <text class="d-label" x="523" y="84" text-anchor="middle">dequantize: w ≈ s · q</text>
-                      <text class="d-label" x="523" y="104" text-anchor="middle">0.196 × 5 = 0.98 ≈ 0.91</text>
+                      <text class="d-label" x="524" y="40" text-anchor="middle">on-chip</text>
+                      <rect class="d-stroke-accent" fill="none" x="416" y="50" width="216" height="78" rx="6"/>
+                      <text class="d-label" x="524" y="75" text-anchor="middle">Dequantize:</text>
+                      <rect class="d-box-accent" x="424" y="87" width="32" height="26"/><text class="d-label d-accent" x="440" y="105" text-anchor="middle">5</text>
+                      <text class="d-label" x="469" y="105" text-anchor="middle">×</text>
+                      <text class="d-label" x="498" y="105" text-anchor="middle">0.196</text>
+                      <text class="d-label" x="525" y="105" text-anchor="middle">=</text>
+                      <text class="d-label" x="548" y="105" text-anchor="middle">0.98</text>
+                      <text class="d-label" x="570" y="105" text-anchor="middle">≈</text>
+                      <rect class="d-box-accent" x="580" y="87" width="44" height="26"/><text class="d-label d-accent" x="602" y="105" text-anchor="middle">0.91</text>
                     </svg>
                     <figcaption id="fig-quant-cap">In quantization, weights are stored as 4-bit integers plus a scale, and turned back into 16-bit numbers on chip, just before they are used in the matrix multiplication.</figcaption>
                   </figure>
@@ -360,14 +366,14 @@
 
         <h2>Designing the model with the hardware in mind</h2>
         <p>One interesting idea that has circulated recently is to change the transformer architecture from a hardware-software co-design perspective: designing transformer variants while thinking about how they are going to be served during inference, and optimizing the architecture for that.</p>
-        <p>The paper I will talk about today, “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>), explores exactly this: how to change the <span class="term" tabindex="0" aria-describedby="tip-moe">MoE transformer<span class="term-tip" role="tooltip" id="tip-moe"><strong>MoE transformer.</strong> A transformer architecture where the feed-forward networks after self-attention are replaced by MoE blocks.</span></span> to get both high accuracy and low latency. And it is not just a research idea: LatentMoE is used in NVIDIA’s Nemotron 3 Super and Ultra models.</p>
-        <p>Mixture-of-Experts (MoE) architectures (<a class="cite" href="#ref-shazeer2017">Shazeer et al., 2017</a>) let models scale their number of parameters while keeping the number of floating-point operations (FLOPs) per token fixed, by routing each token to only a small subset of the available experts, chosen by a router.</p>
+        <p>The paper I will talk about today, LatentMoE (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>), explores exactly this: how to change the <span class="term" tabindex="0" aria-describedby="tip-moe">MoE transformer<span class="term-tip" role="tooltip" id="tip-moe"><strong>MoE transformer.</strong> A transformer architecture where the feed-forward networks after self-attention are replaced by MoE blocks.</span></span> to get both high accuracy and low latency at inference time. LatentMoE is used in NVIDIA’s Nemotron 3 Super and Ultra models.</p>
+        <p>Mixture-of-Experts (MoE) architectures (<a class="cite" href="#ref-shazeer2017">Shazeer et al., 2017</a>) let models scale their number of parameters while keeping the number of floating-point operations (FLOPs) per token fixed, by sending each token to only a small subset of the available experts, chosen by a router gate.</p>
         <figure class="diagram" aria-labelledby="fig-moe-cap">
           <svg viewBox="0 0 640 236" role="img" aria-label="An MoE layer: a token goes to the router, which scores all eight experts and sends the token to the top two, experts 2 and 6,. Their outputs are combined in a weighted sum.">
             <defs><marker id="arrow-moe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <defs><marker id="arrow-moe-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-accent" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <rect class="d-box" x="14" y="95" width="76" height="36" rx="6"/>
-            <text class="d-label" x="52" y="118" text-anchor="middle">token x</text>
+            <text class="d-label" x="52" y="118" text-anchor="middle">token</text>
             <line class="d-stroke-muted" x1="92" y1="113" x2="116" y2="113" marker-end="url(#arrow-moe)"/>
             <rect class="d-box" x="120" y="95" width="80" height="36" rx="6"/>
             <text class="d-label" x="160" y="118" text-anchor="middle">router</text>
@@ -375,8 +381,8 @@
             <text class="d-label" x="320" y="27.5" text-anchor="middle">expert 1</text>
             <rect class="d-box-accent" x="260" y="39" width="120" height="22" rx="4"/>
             <text class="d-label d-accent" x="320" y="54.5" text-anchor="middle">expert 2</text>
-            <path class="d-stroke-accent" fill="none" d="M202 113 C 230 113, 230 50, 256 50" marker-end="url(#arrow-moe-acc)"/>
-            <path class="d-stroke-accent" fill="none" d="M382 50 C 405 50, 405 113, 426 113" marker-end="url(#arrow-moe-acc)"/>
+            <path class="d-stroke-accent" fill="none" d="M202 113 C 226 113, 226 50, 244 50 L 256 50" marker-end="url(#arrow-moe-acc)"/>
+            <path class="d-stroke-accent" fill="none" d="M382 50 C 400 50, 400 113, 414 113 L 426 113" marker-end="url(#arrow-moe-acc)"/>
             <rect class="d-box" x="260" y="66" width="120" height="22" rx="4"/>
             <text class="d-label" x="320" y="81.5" text-anchor="middle">expert 3</text>
             <rect class="d-box" x="260" y="93" width="120" height="22" rx="4"/>
@@ -385,8 +391,8 @@
             <text class="d-label" x="320" y="135.5" text-anchor="middle">expert 5</text>
             <rect class="d-box-accent" x="260" y="147" width="120" height="22" rx="4"/>
             <text class="d-label d-accent" x="320" y="162.5" text-anchor="middle">expert 6</text>
-            <path class="d-stroke-accent" fill="none" d="M202 113 C 230 113, 230 158, 256 158" marker-end="url(#arrow-moe-acc)"/>
-            <path class="d-stroke-accent" fill="none" d="M382 158 C 405 158, 405 113, 426 113" marker-end="url(#arrow-moe-acc)"/>
+            <path class="d-stroke-accent" fill="none" d="M202 113 C 226 113, 226 158, 244 158 L 256 158" marker-end="url(#arrow-moe-acc)"/>
+            <path class="d-stroke-accent" fill="none" d="M382 158 C 400 158, 400 113, 414 113 L 426 113" marker-end="url(#arrow-moe-acc)"/>
             <rect class="d-box" x="260" y="174" width="120" height="22" rx="4"/>
             <text class="d-label" x="320" y="189.5" text-anchor="middle">expert 7</text>
             <rect class="d-box" x="260" y="201" width="120" height="22" rx="4"/>
@@ -397,33 +403,35 @@
             <rect class="d-box" x="564" y="95" width="66" height="36" rx="6"/>
             <text class="d-label" x="597" y="118" text-anchor="middle">output</text>
           </svg>
-          <figcaption id="fig-moe-cap">An MoE layer with \(N = 8\) experts and \(K = 2\) active per token (a small illustration). The router picks the top-\(K\) experts for each token and mixes their outputs.</figcaption>
+          <figcaption id="fig-moe-cap">An MoE layer with \(N = 8\) experts and \(K = 2\) active per token. The router picks the top-\(K\) experts for each token and mixes their outputs.</figcaption>
         </figure>
-        <p>The authors argue that when designing transformer architectures, we should not only consider accuracy per FLOP, which measures computational efficiency (and where MoE does well), but also accuracy per parameter, because in inference, latency is often dominated by the time it takes to move the model parameters and the data around: from the GPU’s memory to its compute cores, and between GPUs.</p>
+        <p>The authors argue that when designing transformer architectures, we should not only consider accuracy per FLOP, which measures computational efficiency (and where MoE does well), but also accuracy per parameter. That is because, in inference, latency is often dominated by the time it takes to move the model parameters and the data around: from the GPU’s memory to its compute cores, and between GPUs.</p>
 
-        <h2>Memory-bound or compute-bound? The roofline model</h2>
+        <h2>Memory-bound or compute-bound?</h2>
         <p>This problem, that moving the data around may be the bottleneck, can be analyzed using a roofline model (<a class="cite" href="#ref-williams2009">Williams et al., 2009</a>), which distinguishes two inference regimes:</p>
         <ul>
-          <li>the <strong>memory-bound</strong> regime, when few tokens are processed at once: moving the data is limited by the memory bandwidth, which is more restrictive than the compute budget</li>
-          <li>the <strong>compute-bound</strong> regime, when many tokens are processed at once: the forward pass needs many FLOPs, the computational capacity of the GPU is reached, and computing becomes slower than moving the data</li>
+          <li>the <strong>memory-bound</strong> regime: when few tokens are processed at once, the bottleneck is moving the data, which is limited by the memory bandwidth and is more restrictive than the compute budget</li>
+          <li>the <strong>compute-bound</strong> regime: when many tokens are processed at once, the forward pass needs many FLOPs, the GPU reaches its computational capacity, and computing becomes slower than moving the data</li>
         </ul>
-        <p>To tell the two regimes apart, i.e. whether the bottleneck is the memory or the compute, we compare the arithmetic intensity \(I\) of the forward pass (the number of FLOPs per byte of data we need to move) against the same ratio for the hardware:</p>
-        \[ I = \frac{\text{FLOPs}}{\text{bytes moved}} \qquad \text{vs.} \qquad I_{\text{hw}} = \frac{X}{BW} \]
+        <p>To tell the two regimes apart, i.e. whether the bottleneck is the memory or the compute, we compare the arithmetic intensity \(I\) of the forward pass (the number of FLOPs per byte of data we need to move) against the hardware’s own ratio of peak compute to memory bandwidth:</p>
+        <div class="mc-part mc-context">
+          \[ I = \frac{\text{FLOPs}}{\text{bytes moved}} \qquad \text{vs.} \qquad I_{\text{hw}} = \frac{X}{BW} \]
+        </div>
         <p>where \(X\) is the peak FLOP throughput of the GPU in the desired precision (in FLOPs per second) and \(BW\) is its memory bandwidth (in bytes per second).</p>
-        <p>The roofline model states a simple rule: if our arithmetic intensity is bigger than the hardware’s \(X/BW\), we are in the compute-bound regime, whereas if it is smaller, we are in the memory-bound regime.</p>
-        <p>Another way to see this: assume we do \(F\) operations that need \(D\) bytes of data. The rule above says that if \(F/D > X/BW\), we are compute-bound. If we rearrange the terms, we get \(F/X > D/BW\). But \(F/X\) is nothing but the number of FLOPs we need to do, divided by the throughput in FLOPs per second, which equals the number of seconds needed for the computation. Similarly, \(D/BW\) is the number of bytes we need to read or write, divided by the bandwidth in bytes per second, which equals the number of seconds needed to move the data. Since a GPU can load data and compute at the same time, the total time is roughly the larger of the two:</p>
+        <div class="mc-part mc-fix"><p>The roofline model states a simple rule: if our arithmetic intensity is bigger than the hardware’s \(X/BW\), we are in the compute-bound regime, whereas if it is smaller, we are in the memory-bound regime.</p></div>
+        <p>Another way to see this: assume we do \(F\) operations that need \(D\) bytes of data. The computation takes \(F/X\) seconds (FLOPs divided by FLOPs per second), and moving the data takes \(D/BW\) seconds (bytes divided by bytes per second). Since a GPU can load data and compute at the same time, the total time is roughly the larger of the two:</p>
         \[ T \approx \max\left(\frac{F}{X},\ \frac{D}{BW}\right) \]
-        <p>so the bottleneck is the slowest part, which, by the inequality, in this case is the computation.</p>
+        <p>We are compute-bound when the computation takes longer, i.e. \(F/X > D/BW\). Rearranging gives \(F/D > X/BW\), which is exactly the roofline rule above.</p>
 
         <h2>A worked example: one MoE layer on 64 GPUs</h2>
         <p>Next, I will work through the details of an example from the paper, showing how the roofline model looks in practice for a standard MoE layer.</p>
         <p>Assume we work in FP4 precision on NVIDIA GB200 GPUs, which have a peak FP4 Tensor Core throughput of \(X = 10\) PFLOPs/s and an HBM memory bandwidth of \(BW = 8\) TB/s. The arithmetic intensity threshold of the hardware is thus</p>
         \[ \frac{X}{BW} = \frac{10 \times 10^{15}}{8 \times 10^{12}} = 1250 \ \text{FLOPs/byte}. \]
-        <p>Assume we have \(N = 128\) experts, distributed 2 per GPU across 64 GPUs, and that each token is routed to \(K = 8\) active experts (this is the setup of Qwen3-235B-A22B). Each expert is a small feed-forward network: a linear projection from the token hidden dimension \(d = 4096\) to a smaller intermediate dimension \(m = 1536\) (a \(d \times m\) matrix), followed by a projection back from \(m\) to \(d\) (an \(m \times d\) matrix).</p>
-        <p>Assume the input is \(t\) tokens of hidden dimension \(d\), where \(t\) is the total number of tokens processed in one forward pass across all 64 GPUs. Note that this is not the length of a single prompt: during decoding, each request in the batch adds only one new token per step, so \(t\) is roughly the number of requests we serve at once. On average, an expert receives \(t_{\text{exp}} = \frac{K}{N}\, t\) tokens (if we assume each expert is activated equally often), and thus each GPU processes \(2\,t_{\text{exp}}\) tokens for its two experts.</p>
+        <p>Assume we have \(N = 128\) experts, distributed \(2\) per GPU across \(64\) GPUs, and that each token is routed to \(K = 8\) active experts. Each expert is a small feed-forward network: a linear projection from the token hidden dimension \(d = 4096\) to a smaller intermediate dimension \(m = 1536\) (a \(d \times m\) matrix), followed by a projection back from \(m\) to \(d\) (an \(m \times d\) matrix).</p>
+        <p>Assume we are processing \(t\) tokens of hidden dimension \(d\), in one forward pass across all \(64\) GPUs. On average, an expert receives \(t_{\text{exp}} = \frac{K}{N}\, t\) tokens (if we assume each expert is activated equally often), and thus each GPU processes \(2\,t_{\text{exp}}\) tokens for its two experts.</p>
         <figure class="diagram" aria-labelledby="fig-gpus-cap">
           <svg viewBox="0 0 640 184" role="img" aria-label="A grid of 64 GPUs, each holding 2 experts, 128 in total. Eight experts, spread over different GPUs, are highlighted: the ones a single token is routed to.">
-            <text class="d-title" x="10" y="20">64 GPUs, 2 experts each (N = 128 experts)</text>
+            <text class="d-title" x="10" y="20">64 GPUs, 2 experts each</text>
             <rect class="d-box-accent" x="450" y="8" width="12" height="14" rx="2"/>
             <text class="d-label" x="468" y="20">experts chosen for one token</text>
             <rect class="d-box" x="32" y="40" width="32" height="26" rx="3"/>
@@ -619,25 +627,28 @@
             <rect class="d-band" x="575" y="148" width="12" height="14" rx="2"/>
             <rect class="d-band" x="589" y="148" width="12" height="14" rx="2"/>
           </svg>
-          <figcaption id="fig-gpus-cap">The setup of the worked example: \(N = 128\) experts spread over 64 GPUs, with each token sent to \(K = 8\) of them.</figcaption>
+          <figcaption id="fig-gpus-cap">The setup of the worked example: \(N = 128\) experts spread over \(64\) GPUs, with each token sent to \(K = 8\) of them.</figcaption>
         </figure>
-        <p>How much compute is there in a forward pass? For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \(2\, t_{\text{exp}}\, d\, m\) FLOPs (one multiplication and one addition per term), so for the two experts on a GPU:</p>
-        \[ C_{\text{GPU}} = 2 \cdot 2 \cdot 2\, t_{\text{exp}}\, d\, m = 8\, t_{\text{exp}}\, d\, m \]
-        <p>How much data do we move in a forward pass? In FP4, each number takes 0.5 bytes. For each expert we need to:</p>
-        <ul>
-          <li>read its two projection matrices: \(2\, d\, m \times 0.5 = d\, m\) bytes</li>
-          <li>read the input tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
-          <li>write the intermediate tokens and read them back: \(2 \times t_{\text{exp}}\, m \times 0.5 = t_{\text{exp}}\, m\) bytes</li>
-          <li>write the output tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
-        </ul>
-        <p>So for the two experts on a GPU:</p>
-        \[ M_{\text{GPU}} = 2\,\big(d\, m + t_{\text{exp}}\,(d + m)\big) \]
+        <div class="mc-part mc-context">
+          <p>How much compute is there in a forward pass? For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \((2\, t_{\text{exp}}\, d\, m)\) FLOPs (one multiplication and one addition per term), so on a GPU:</p>
+          \[ C_{\text{GPU}} = \underbrace{2}_{\text{2 experts}} \cdot \underbrace{2}_{\text{2 matrix multiplications}} \cdot \underbrace{2\, t_{\text{exp}}\, d\, m}_{\text{cost of one matrix multiplication}} = 8\, t_{\text{exp}}\, d\, m \]
+        </div>
+        <div class="mc-part mc-context">
+          <p>How much data do we move in a forward pass? In FP4, each number takes \(0.5\) bytes. For each expert we need to:</p>
+          <ul>
+            <li>read its two projection matrices: \(2\, d\, m \times 0.5 = d\, m\) bytes</li>
+            <li>read the input tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
+            <li>write the intermediate tokens and read them back: \(2 \times t_{\text{exp}}\, m \times 0.5 = t_{\text{exp}}\, m\) bytes</li>
+            <li>write the output tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
+          </ul>
+          <p>So for the two experts on a GPU:</p>
+          \[ M_{\text{GPU}} = 2\,\big(d\, m + t_{\text{exp}}\,(d + m)\big) \]
+        </div>
         <p>The arithmetic intensity is then</p>
         \[ I = \frac{C_{\text{GPU}}}{M_{\text{GPU}}} = \frac{4\, t_{\text{exp}}\, d\, m}{d\, m + t_{\text{exp}}\,(d + m)}. \]
-        <p>If this is bigger than 1250 we are compute-bound, which rearranges to \(t_{\text{exp}} \gtrsim 434\), or, in terms of the total number of tokens, \(t = \frac{N}{K}\, t_{\text{exp}} \gtrsim 6{,}900\). So the GPUs need to process around 7k tokens per forward pass to reach the compute-bound regime, whereas in low-latency serving, a forward pass usually holds only a few hundred tokens.</p>
-        <p class="aside">The paper counts both matrices in the memory but only one of the two matrix multiplications in the compute (\(2\, t_{\text{exp}}\, d\, m\) FLOPs per expert), which gives \(t_{\text{exp}} \gtrsim 1418\) and \(t \gtrsim 22.7\)k instead. Either way, the conclusion is the same: far more tokens than a low-latency forward pass usually has.</p>
+        <p>If this is bigger than \(1250\) we are compute-bound, which rearranges to \(t_{\text{exp}} > 434\), or, in terms of the total number of tokens, \(t = \frac{N}{K}\, t_{\text{exp}} > 6{,}900\). So the GPUs need to process around \(7\)k tokens per forward pass to reach the compute-bound regime, whereas in low-latency serving, a forward pass usually holds only a few hundred tokens.</p>
         <figure class="diagram" aria-labelledby="fig-roof-cap">
-          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. A point for 256 tokens per forward pass lies on the slope, in the memory-bound region; about 6.9 thousand tokens reach the ridge, and 32768 tokens are compute-bound.">
+          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. Points for 0.1, 0.2, 0.5, 1 and 2 thousand tokens per forward pass lie on the slope, in the memory-bound region; 6.9 thousand tokens reach the ridge, and 32 thousand tokens are compute-bound.">
             <defs><marker id="arrow-roof" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <rect class="d-band" x="70" y="52" width="418.1" height="193"/>
             <line class="d-grid" x1="70" y1="245.0" x2="610" y2="245.0"/>
@@ -661,24 +672,29 @@
             <line class="d-axis" x1="70" y1="52" x2="70" y2="245"/>
             <line class="d-axis" x1="70" y1="245" x2="610" y2="245"/>
             <text class="d-label" x="340" y="285" text-anchor="middle">arithmetic intensity I (FLOPs per byte moved)</text>
-            <text class="d-label" transform="translate(18 148.5) rotate(-90)" text-anchor="middle">PFLOPs/s per GPU</text>
+            <text class="d-label" transform="translate(18 148.5) rotate(-90)" text-anchor="middle">PFLOPs/second</text>
             <path class="d-line-accent" d="M83.1 245.0 L488.1 79.6 L610 79.6"/>
             <line class="d-stroke-muted d-dashed" x1="488.1" y1="52" x2="488.1" y2="245"/>
             <text class="d-label" x="494.083" y="235">X/BW = 1250</text>
             <text class="d-label" x="279.041" y="40" text-anchor="middle">memory-bound</text>
             <text class="d-label" x="549.041" y="40" text-anchor="middle">compute-bound</text>
-            <text class="d-label d-accent" x="263.411" y="156.891" text-anchor="end">8 TB/s</text>
             <text class="d-label d-accent" x="610" y="99.5714" text-anchor="end">10 PFLOPs/s</text>
-            <circle cx="313.0" cy="151.1" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 256 tokens: I ≈ 63 FLOPs/byte, 0.50 PFLOPs/s</title></circle>
-            <text class="d-label" x="322.001" y="167.087" text-anchor="start">t = 256</text>
+            <circle cx="258.4" cy="173.4" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 100 tokens: I ≈ 25 FLOPs/byte, 0.20 PFLOPs/s</title></circle>
+            <text class="d-label" x="266.4" y="190.4" text-anchor="start">t = 0.1k</text>
+            <circle cx="298.7" cy="156.9" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 200 tokens: I ≈ 49 FLOPs/byte, 0.40 PFLOPs/s</title></circle>
+            <text class="d-label" x="306.7" y="173.9" text-anchor="start">t = 0.2k</text>
+            <circle cx="351.5" cy="135.4" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 500 tokens: I ≈ 122 FLOPs/byte, 0.97 PFLOPs/s</title></circle>
+            <text class="d-label" x="359.5" y="152.4" text-anchor="start">t = 0.5k</text>
+            <circle cx="390.5" cy="119.4" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 1,000 tokens: I ≈ 237 FLOPs/byte, 1.89 PFLOPs/s</title></circle>
+            <text class="d-label" x="398.5" y="136.4" text-anchor="start">t = 1k</text>
+            <circle cx="428.1" cy="104.1" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 2,000 tokens: I ≈ 450 FLOPs/byte, 3.60 PFLOPs/s</title></circle>
+            <text class="d-label" x="436.1" y="121.1" text-anchor="start">t = 2k</text>
             <circle cx="488.1" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 6,944 tokens: I ≈ 1250 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
-            <text class="d-label" x="478.095" y="69.5714" text-anchor="end">t ≈ 6.9k</text>
-            <circle cx="537.2" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 32,768 tokens: I ≈ 2891 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
-            <text class="d-label" x="541.247" y="67.5714" text-anchor="start">t = 32,768</text>
-            <text class="d-label" x="323.001" y="193.087" text-anchor="start">low-latency serving:</text>
-            <text class="d-label" x="323.001" y="209.087" text-anchor="start">a few hundred tokens</text>
+            <text class="d-label" x="478.095" y="69.5714" text-anchor="end">t = 6.9k</text>
+            <circle cx="536.8" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 32,000 tokens: I ≈ 2867 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
+            <text class="d-label" x="540.8" y="67.5714" text-anchor="start">t = 32k</text>
           </svg>
-          <figcaption id="fig-roof-cap">Roofline for one MoE layer of the example. Each point is a number of tokens \(t\) per forward pass. Below about 7k tokens, the GPU waits for memory and runs far below its peak.</figcaption>
+          <figcaption id="fig-roof-cap">Roofline model for one MoE layer of the worked example, where each point is a forward pass over \(t\) tokens. Below about \(7\)k tokens, the GPU spends most of its time waiting for memory and runs far below its peak compute.</figcaption>
         </figure>
 
         <h2>Design principles for a hardware-aware MoE</h2>
@@ -834,6 +850,11 @@
 
         <h3>Note</h3>
         <p>This post is largely based on “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>). The diagrams were generated with Claude Code, and the results plots are redrawn from the paper’s tables (CC BY 4.0).</p>
+
+        <details class="refs" id="computation-note">
+          <summary><h2>A note on the computation details</h2></summary>
+          <p class="aside">The paper’s own version of the worked example arrives at a higher threshold. It counts the memory traffic of both projection matrices of each expert, but the compute of only one of its two matrix multiplications, i.e. \(2\,t_{\text{exp}}\,d\,m\) FLOPs per expert instead of \(4\,t_{\text{exp}}\,d\,m\). This halves the arithmetic intensity to \(I = \frac{2\,t_{\text{exp}}\,d\,m}{d\,m + t_{\text{exp}}(d+m)}\), and the compute-bound condition becomes \(t_{\text{exp}} > 1418\), i.e. \(t > 22.7\)k tokens per forward pass. Here I count both matrix multiplications, since both weight matrices are read from memory. Either way, the conclusion is the same: reaching the compute-bound regime takes thousands of tokens per forward pass, far more than a low-latency forward pass usually has.</p>
+        </details>
 
         <details class="refs" id="references">
           <summary><h2>References</h2></summary>
