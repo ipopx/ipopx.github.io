@@ -308,7 +308,7 @@
                     <p>Another option is sparsification, which entails setting less important weights to zero, as in SparseGPT (<a class="cite" href="#ref-frantar2023sparsegpt">Frantar and Alistarh, 2023</a>).</p>
                   </div>
                   <figure class="diagram" aria-labelledby="fig-quant-cap">
-                    <svg viewBox="0 0 640 176" role="img" aria-label="A 3 by 3 block of 16-bit weights, such as 0.91, is quantized once into 4-bit integers between minus 7 and 7, such as 5, plus one scale s equal to 0.196. The 4-bit weights are stored in GPU memory and are four times fewer bytes to load. On chip, right before the matrix multiplication, each weight is dequantized as s times q, for example 0.196 times 5 equals 0.98, close to 0.91, and multiplied in 16-bit.">
+                    <svg viewBox="0 0 640 160" role="img" aria-label="A 3 by 3 block of 16-bit weights, such as 0.91, is quantized into 4-bit integers, such as 5, plus one scale s equal to 0.196. The integers are loaded on chip and dequantized as s times q: 0.196 times 5 equals 0.98, close to 0.91.">
                       <defs>
                         <marker id="arrow-quant" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                           <path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/>
@@ -324,11 +324,9 @@
                       <rect class="d-box" x="20" y="102" width="44" height="26"/><text class="d-label" x="42" y="120" text-anchor="middle">−0.65</text>
                       <rect class="d-box" x="64" y="102" width="44" height="26"/><text class="d-label" x="86" y="120" text-anchor="middle">0.33</text>
                       <rect class="d-box" x="108" y="102" width="44" height="26"/><text class="d-label" x="130" y="120" text-anchor="middle">−0.97</text>
-                      <text class="d-label" x="86" y="148" text-anchor="middle">2 bytes each</text>
 
                       <line class="d-stroke-muted" x1="160" y1="89" x2="206" y2="89" marker-end="url(#arrow-quant)"/>
                       <text class="d-label" x="183" y="80" text-anchor="middle">quantize</text>
-                      <text class="d-label" x="183" y="106" text-anchor="middle">once</text>
 
                       <text class="d-label" x="262" y="40" text-anchor="middle">4-bit integers</text>
                       <rect class="d-box" x="214" y="50" width="32" height="26"/><text class="d-label" x="230" y="68" text-anchor="middle">2</text>
@@ -340,20 +338,17 @@
                       <rect class="d-box" x="214" y="102" width="32" height="26"/><text class="d-label" x="230" y="120" text-anchor="middle">−3</text>
                       <rect class="d-box" x="246" y="102" width="32" height="26"/><text class="d-label" x="262" y="120" text-anchor="middle">2</text>
                       <rect class="d-box" x="278" y="102" width="32" height="26"/><text class="d-label" x="294" y="120" text-anchor="middle">−5</text>
-                      <text class="d-label" x="262" y="148" text-anchor="middle">0.5 bytes each, in HBM</text>
-                      <text class="d-label" x="262" y="166" text-anchor="middle">+ one scale s = 0.196</text>
+                      <text class="d-label" x="262" y="148" text-anchor="middle">+ one scale s = 0.196</text>
 
-                      <line class="d-stroke-accent" x1="322" y1="89" x2="412" y2="89" marker-end="url(#arrow-quant)"/>
-                      <text class="d-label d-accent" x="367" y="80" text-anchor="middle">4× fewer bytes</text>
-                      <text class="d-label" x="367" y="106" text-anchor="middle">to load</text>
+                      <line class="d-stroke-muted" x1="322" y1="89" x2="412" y2="89" marker-end="url(#arrow-quant)"/>
+                      <text class="d-label" x="367" y="80" text-anchor="middle">load</text>
 
-                      <text class="d-label" x="523" y="40" text-anchor="middle">on-chip, right before the matmul</text>
+                      <text class="d-label" x="523" y="40" text-anchor="middle">on-chip</text>
                       <rect class="d-box-accent" x="420" y="50" width="206" height="78" rx="6"/>
-                      <text class="d-label" x="523" y="74" text-anchor="middle">dequantize: w ≈ s · q</text>
-                      <text class="d-label" x="523" y="94" text-anchor="middle">0.196 × 5 = 0.98 ≈ 0.91</text>
-                      <text class="d-label" x="523" y="116" text-anchor="middle">then multiply in 16-bit</text>
+                      <text class="d-label" x="523" y="84" text-anchor="middle">dequantize: w ≈ s · q</text>
+                      <text class="d-label" x="523" y="104" text-anchor="middle">0.196 × 5 = 0.98 ≈ 0.91</text>
                     </svg>
-                    <figcaption id="fig-quant-cap">Weight-only quantization, as in GPTQ: weights are stored as 4-bit integers plus a scale, and turned back into 16-bit numbers on chip, just before they are used.</figcaption>
+                    <figcaption id="fig-quant-cap">In quantization, weights are stored as 4-bit integers plus a scale, and turned back into 16-bit numbers on chip, just before they are used in the matrix multiplication.</figcaption>
                   </figure>
                 </div>
               </details>
@@ -368,7 +363,7 @@
         <p>The paper I will talk about today, “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>), explores exactly this: how to change the <span class="term" tabindex="0" aria-describedby="tip-moe">MoE transformer<span class="term-tip" role="tooltip" id="tip-moe"><strong>MoE transformer.</strong> A transformer architecture where the feed-forward networks after self-attention are replaced by MoE blocks.</span></span> to get both high accuracy and low latency. And it is not just a research idea: LatentMoE is used in NVIDIA’s Nemotron 3 Super and Ultra models.</p>
         <p>Mixture-of-Experts (MoE) architectures (<a class="cite" href="#ref-shazeer2017">Shazeer et al., 2017</a>) let models scale their number of parameters while keeping the number of floating-point operations (FLOPs) per token fixed, by routing each token to only a small subset of the available experts, chosen by a router.</p>
         <figure class="diagram" aria-labelledby="fig-moe-cap">
-          <svg viewBox="0 0 640 236" role="img" aria-label="An MoE layer: a token goes to the router, which scores all eight experts and sends the token to the top two, experts 2 and 6, with weights 0.6 and 0.4. Their outputs are combined in a weighted sum. Only K of N experts run, so FLOPs grow with K and parameters with N.">
+          <svg viewBox="0 0 640 236" role="img" aria-label="An MoE layer: a token goes to the router, which scores all eight experts and sends the token to the top two, experts 2 and 6,. Their outputs are combined in a weighted sum.">
             <defs><marker id="arrow-moe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <defs><marker id="arrow-moe-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-accent" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <rect class="d-box" x="14" y="95" width="76" height="36" rx="6"/>
@@ -381,7 +376,6 @@
             <rect class="d-box-accent" x="260" y="39" width="120" height="22" rx="4"/>
             <text class="d-label d-accent" x="320" y="54.5" text-anchor="middle">expert 2</text>
             <path class="d-stroke-accent" fill="none" d="M202 113 C 230 113, 230 50, 256 50" marker-end="url(#arrow-moe-acc)"/>
-            <text class="d-label d-accent" x="238" y="44" text-anchor="middle">0.6</text>
             <path class="d-stroke-accent" fill="none" d="M382 50 C 405 50, 405 113, 426 113" marker-end="url(#arrow-moe-acc)"/>
             <rect class="d-box" x="260" y="66" width="120" height="22" rx="4"/>
             <text class="d-label" x="320" y="81.5" text-anchor="middle">expert 3</text>
@@ -392,7 +386,6 @@
             <rect class="d-box-accent" x="260" y="147" width="120" height="22" rx="4"/>
             <text class="d-label d-accent" x="320" y="162.5" text-anchor="middle">expert 6</text>
             <path class="d-stroke-accent" fill="none" d="M202 113 C 230 113, 230 158, 256 158" marker-end="url(#arrow-moe-acc)"/>
-            <text class="d-label d-accent" x="238" y="174" text-anchor="middle">0.4</text>
             <path class="d-stroke-accent" fill="none" d="M382 158 C 405 158, 405 113, 426 113" marker-end="url(#arrow-moe-acc)"/>
             <rect class="d-box" x="260" y="174" width="120" height="22" rx="4"/>
             <text class="d-label" x="320" y="189.5" text-anchor="middle">expert 7</text>
@@ -403,11 +396,6 @@
             <line class="d-stroke-muted" x1="536" y1="113" x2="560" y2="113" marker-end="url(#arrow-moe)"/>
             <rect class="d-box" x="564" y="95" width="66" height="36" rx="6"/>
             <text class="d-label" x="597" y="118" text-anchor="middle">output</text>
-            <text class="d-label" x="482" y="170" text-anchor="middle">only K of N experts run:</text>
-            <text class="d-label" x="482" y="188" text-anchor="middle">FLOPs grow with K,</text>
-            <text class="d-label" x="482" y="206" text-anchor="middle">parameters with N</text>
-            <text class="d-label" x="160" y="160" text-anchor="middle">scores all experts,</text>
-            <text class="d-label" x="160" y="178" text-anchor="middle">keeps the top K</text>
           </svg>
           <figcaption id="fig-moe-cap">An MoE layer with \(N = 8\) experts and \(K = 2\) active per token (a small illustration). The router picks the top-\(K\) experts for each token and mixes their outputs.</figcaption>
         </figure>
@@ -434,7 +422,7 @@
         <p>Assume we have \(N = 128\) experts, distributed 2 per GPU across 64 GPUs, and that each token is routed to \(K = 8\) active experts (this is the setup of Qwen3-235B-A22B). Each expert is a small feed-forward network: a linear projection from the token hidden dimension \(d = 4096\) to a smaller intermediate dimension \(m = 1536\) (a \(d \times m\) matrix), followed by a projection back from \(m\) to \(d\) (an \(m \times d\) matrix).</p>
         <p>Assume the input is \(t\) tokens of hidden dimension \(d\), where \(t\) is the total number of tokens processed in one forward pass across all 64 GPUs. Note that this is not the length of a single prompt: during decoding, each request in the batch adds only one new token per step, so \(t\) is roughly the number of requests we serve at once. On average, an expert receives \(t_{\text{exp}} = \frac{K}{N}\, t\) tokens (if we assume each expert is activated equally often), and thus each GPU processes \(2\,t_{\text{exp}}\) tokens for its two experts.</p>
         <figure class="diagram" aria-labelledby="fig-gpus-cap">
-          <svg viewBox="0 0 640 250" role="img" aria-label="A grid of 64 GPUs, each holding 2 experts, 128 in total. Eight experts, spread over different GPUs, are highlighted: the ones a single token is routed to. On average each expert receives t over 16 tokens, so each GPU processes about twice that.">
+          <svg viewBox="0 0 640 184" role="img" aria-label="A grid of 64 GPUs, each holding 2 experts, 128 in total. Eight experts, spread over different GPUs, are highlighted: the ones a single token is routed to.">
             <text class="d-title" x="10" y="20">64 GPUs, 2 experts each (N = 128 experts)</text>
             <rect class="d-box-accent" x="450" y="8" width="12" height="14" rx="2"/>
             <text class="d-label" x="468" y="20">experts chosen for one token</text>
@@ -630,9 +618,6 @@
             <rect class="d-box" x="572" y="142" width="32" height="26" rx="3"/>
             <rect class="d-band" x="575" y="148" width="12" height="14" rx="2"/>
             <rect class="d-band" x="589" y="148" width="12" height="14" rx="2"/>
-            <text class="d-label" x="320" y="200" text-anchor="middle">one token is routed to K = 8 experts, usually on different GPUs</text>
-            <text class="d-label" x="320" y="222" text-anchor="middle">on average, each expert receives t<tspan dy="3" font-size="10">exp</tspan><tspan dy="-3"> = (K/N)·t = t/16 tokens,</tspan></text>
-            <text class="d-label" x="320" y="240" text-anchor="middle">so each GPU processes about 2·t<tspan dy="3" font-size="10">exp</tspan><tspan dy="-3"> tokens</tspan></text>
           </svg>
           <figcaption id="fig-gpus-cap">The setup of the worked example: \(N = 128\) experts spread over 64 GPUs, with each token sent to \(K = 8\) of them.</figcaption>
         </figure>
@@ -652,7 +637,7 @@
         <p>If this is bigger than 1250 we are compute-bound, which rearranges to \(t_{\text{exp}} \gtrsim 434\), or, in terms of the total number of tokens, \(t = \frac{N}{K}\, t_{\text{exp}} \gtrsim 6{,}900\). So the GPUs need to process around 7k tokens per forward pass to reach the compute-bound regime, whereas in low-latency serving, a forward pass usually holds only a few hundred tokens.</p>
         <p class="aside">The paper counts both matrices in the memory but only one of the two matrix multiplications in the compute (\(2\, t_{\text{exp}}\, d\, m\) FLOPs per expert), which gives \(t_{\text{exp}} \gtrsim 1418\) and \(t \gtrsim 22.7\)k instead. Either way, the conclusion is the same: far more tokens than a low-latency forward pass usually has.</p>
         <figure class="diagram" aria-labelledby="fig-roof-cap">
-          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. Points for 16, 256 and 1024 tokens per forward pass lie on the slope, in the memory-bound region; about 6.9 thousand tokens reach the ridge, and 32768 tokens are compute-bound.">
+          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. A point for 256 tokens per forward pass lies on the slope, in the memory-bound region; about 6.9 thousand tokens reach the ridge, and 32768 tokens are compute-bound.">
             <defs><marker id="arrow-roof" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <rect class="d-band" x="70" y="52" width="418.1" height="193"/>
             <line class="d-grid" x1="70" y1="245.0" x2="610" y2="245.0"/>
@@ -679,18 +664,13 @@
             <text class="d-label" transform="translate(18 148.5) rotate(-90)" text-anchor="middle">PFLOPs/s per GPU</text>
             <path class="d-line-accent" d="M83.1 245.0 L488.1 79.6 L610 79.6"/>
             <line class="d-stroke-muted d-dashed" x1="488.1" y1="52" x2="488.1" y2="245"/>
-            <text class="d-label" x="494.083" y="235">ridge: X/BW = 1250</text>
+            <text class="d-label" x="494.083" y="235">X/BW = 1250</text>
             <text class="d-label" x="279.041" y="40" text-anchor="middle">memory-bound</text>
             <text class="d-label" x="549.041" y="40" text-anchor="middle">compute-bound</text>
-            <text class="d-label d-accent" x="269.411" y="138.891" text-anchor="middle">slope = bandwidth</text>
-            <text class="d-label d-accent" x="269.411" y="154.891" text-anchor="middle">(8 TB/s)</text>
-            <text class="d-label d-accent" x="610" y="99.5714" text-anchor="end">peak = 10 PFLOPs/s</text>
-            <circle cx="151.2" cy="217.2" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 16 tokens: I ≈ 4 FLOPs/byte, 0.03 PFLOPs/s</title></circle>
-            <text class="d-label" x="160.226" y="233.166" text-anchor="start">t = 16</text>
+            <text class="d-label d-accent" x="263.411" y="156.891" text-anchor="end">8 TB/s</text>
+            <text class="d-label d-accent" x="610" y="99.5714" text-anchor="end">10 PFLOPs/s</text>
             <circle cx="313.0" cy="151.1" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 256 tokens: I ≈ 63 FLOPs/byte, 0.50 PFLOPs/s</title></circle>
             <text class="d-label" x="322.001" y="167.087" text-anchor="start">t = 256</text>
-            <circle cx="391.8" cy="118.9" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 1,024 tokens: I ≈ 242 FLOPs/byte, 1.94 PFLOPs/s</title></circle>
-            <text class="d-label" x="400.846" y="134.881" text-anchor="start">t = 1,024</text>
             <circle cx="488.1" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 6,944 tokens: I ≈ 1250 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
             <text class="d-label" x="478.095" y="69.5714" text-anchor="end">t ≈ 6.9k</text>
             <circle cx="537.2" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 32,768 tokens: I ≈ 2891 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
@@ -718,7 +698,7 @@
         <p>To improve inference speed, principles 1 and 2 say to reduce both memory traffic and communication costs. Memory traffic scales with \(d\) and \(m\), while communication scales with \(K\) and \(d\). However, principle 3 cautions against reducing either \(K\) or \(m\), as doing so would likely degrade model quality.</p>
         <p>Thus, they choose to reduce \(d\): each token is first down-projected from \(d\) to a smaller latent dimension \(\ell\), sent to its experts and processed there in dimension \(\ell\), and then up-projected back to \(d\) after the MoE block. The router still sees the full token in dimension \(d\), as it is not part of the bottleneck. Following principle 4, they warn against reducing \(d\) too much, to prevent quality collapse, and suggest a compression ratio \(\alpha = d/\ell \le 4\). They experimentally validate that reducing \(d\) (while increasing the number of experts \(N\) by \(\alpha\), to keep the total number of parameters the same) mostly preserves accuracy, measured through validation loss curves and benchmarks, while using fewer FLOPs per token. They do this on a model with 16B total and 2B active parameters (with hyperparameters from DeepSeek-V2-Lite), and on a larger model with 95B total and 8B active parameters. Note that the paper doesn’t time this variant directly: the expected speed-up comes from the analysis above.</p>
         <figure class="diagram" aria-labelledby="fig-arch-cap">
-          <svg viewBox="0 0 640 298" role="img" aria-label="Two pipelines. Standard MoE: a token of dimension d is sent all-to-all in dimension d to N experts, K of them active, each with d by m weights, and returned in dimension d. LatentMoE: the token is first down-projected from d to a smaller l, sent and returned in dimension l, processed by alpha times N experts with alpha times K active, each with l by m weights, and up-projected back to d. The router still uses the full d. FLOPs, parameters and communication stay the same, with alpha times more experts.">
+          <svg viewBox="0 0 640 236" role="img" aria-label="Two pipelines. Standard MoE: a token of dimension d is sent all-to-all in dimension d to N experts, K of them active, each with d by m weights, and returned in dimension d. LatentMoE: the token is first down-projected from d to a smaller l, sent and returned in dimension l, processed by alpha times N experts with alpha times K active, each with l by m weights, and up-projected back to d.">
             <defs><marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
             <text class="d-title" x="10" y="26">Standard MoE</text>
             <rect class="d-box" x="15" y="40" width="76" height="56" rx="6"/>
@@ -768,9 +748,6 @@
             <line class="d-stroke-muted" x1="360" y1="194" x2="368" y2="194" marker-end="url(#arrow-arch)"/>
             <line class="d-stroke-muted" x1="449" y1="194" x2="457" y2="194" marker-end="url(#arrow-arch)"/>
             <line class="d-stroke-muted" x1="538" y1="194" x2="546" y2="194" marker-end="url(#arrow-arch)"/>
-            <text class="d-label" x="320" y="252" text-anchor="middle">router still uses the full d</text>
-            <text class="d-label" x="320" y="272" text-anchor="middle">same FLOPs per token, parameters and communication as standard MoE,</text>
-            <text class="d-label" x="320" y="290" text-anchor="middle">but α times more experts, and α times more of them active</text>
           </svg>
           <figcaption id="fig-arch-cap">Standard MoE vs. LatentMoE, in its accuracy-oriented version. Highlighted: what changes. Adapted from Figure 1 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
         </figure>
