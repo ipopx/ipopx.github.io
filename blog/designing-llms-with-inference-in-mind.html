@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Designing LLMs for the hardware they run on — Ioana Popescu</title>
+  <title>Designing LLMs with inference in mind — Ioana Popescu</title>
   <meta name="description" content="Why LLM inference is often memory-bound, how the roofline model explains it, and how LatentMoE redesigns Mixture-of-Experts layers for better accuracy at the same inference cost.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,7 +53,7 @@
     <article class="page-section" aria-labelledby="post-title">
       <a class="back-link" href="../blog.html">← All posts</a>
       <header class="post-header">
-        <h1 id="post-title">Designing LLMs for the hardware they run on</h1>
+        <h1 id="post-title">Designing LLMs with inference in mind</h1>
         <p class="post-meta"><time datetime="2026-12-02">2 December 2026</time> · Ioana Popescu</p>
         <ul class="post-tags" role="list" aria-label="Tags">
           <li><a class="tag" href="../blog.html?tag=LLMs">LLMs</a></li>
@@ -364,8 +364,8 @@
 
         <p>There are many more methods for speeding up serving, as this is an active area of research, including speculative decoding (<a class="cite" href="#ref-leviathan2023">Leviathan et al., 2023</a>) and disaggregated prefill and decoding (<a class="cite" href="#ref-zhong2024">Zhong et al., 2024</a>), but also hardware-software co-design, which we will look at next.</p>
 
-        <h2>Designing the model with the hardware in mind</h2>
-        <p>One interesting idea that has circulated recently is to change the transformer architecture from a hardware-software co-design perspective: designing transformer variants while thinking about how they are going to be served during inference, and optimizing the architecture for that.</p>
+        <h2>Designing the model with inference in mind</h2>
+        <p>One interesting idea that has circulated recently is to change the transformer architecture from a hardware-software co-design perspective: designing transformer variants while thinking about how they are going to be served during inference, and optimizing the architecture for that, in particular for how much data has to be moved.</p>
         <p>The paper I will talk about today, LatentMoE (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>), explores exactly this: how to change the <span class="term" tabindex="0" aria-describedby="tip-moe">MoE transformer<span class="term-tip" role="tooltip" id="tip-moe"><strong>MoE transformer.</strong> A transformer architecture where the feed-forward networks after self-attention are replaced by MoE blocks.</span></span> to get both high accuracy and low latency at inference time. LatentMoE is used in NVIDIA’s Nemotron 3 Super and Ultra models.</p>
         <p>Mixture-of-Experts (MoE) architectures (<a class="cite" href="#ref-shazeer2017">Shazeer et al., 2017</a>) let models scale their number of parameters while keeping the number of floating-point operations (FLOPs) per token fixed, by sending each token to only a small subset of the available experts, chosen by a router gate.</p>
         <figure class="diagram" aria-labelledby="fig-moe-cap">
@@ -698,7 +698,7 @@
           <figcaption id="fig-roof-cap">Roofline model for one MoE layer of the worked example, where each point is a forward pass over \(t\) tokens. Below about \(7\)k tokens, the GPU spends most of its time waiting for memory and runs far below its peak compute.</figcaption>
         </figure>
 
-        <h2>Design principles for a hardware-aware MoE</h2>
+        <h2>Design principles for an inference-efficient MoE</h2>
         <p>Taking this roofline model into account, the authors suggest a few design principles for hardware-software co-design of MoE transformers:</p>
         <div class="mc-part mc-context">
           <p><strong>1. Decrease the data movement</strong><br>As we saw earlier, in low-latency serving scenarios (which is usually the case), inference is dominated by the cost of moving data. This cost is given by</p>
@@ -859,7 +859,7 @@
         </div>
 
         <h2>Conclusion</h2>
-        <p>While this post dives into the technical details of the LatentMoE paper, I believe it is just one of many examples of a broader shift: changes to the standard transformer are now designed not only for accuracy, but also for the hardware the model will be deployed on. LatentMoE does this by reducing how much data is moved and communicated, which is what limits inference in low-latency settings. More broadly, throughput, latency and accuracy form a trade-off that needs to be balanced in such systems, and the right balance depends on what the model will be used for, as the two LatentMoE variants show: one optimises for speed, the other for accuracy.</p>
+        <p>While this post dives into the technical details of the LatentMoE paper, I believe it is just one of many examples of a broader shift: changes to the standard transformer are now designed not only for accuracy, but also for how efficiently the model can be served. LatentMoE does this by reducing how much data is moved and communicated, which is what limits inference in low-latency settings. More broadly, throughput, latency and accuracy form a trade-off that needs to be balanced in such systems, and the right balance depends on what the model will be used for, as the two LatentMoE variants show: one optimises for speed, the other for accuracy.</p>
 
         <h3>Note</h3>
         <p>This post is based on “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>). The diagrams were generated with Claude Code, and the results plots are redrawn from the paper’s tables.</p>
