@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Designing LLMs for the hardware they run on — Ioana Popescu</title>
+  <meta name="description" content="Why LLM inference is often memory-bound, how the roofline model explains it, and how LatentMoE redesigns Mixture-of-Experts layers for better accuracy at the same inference cost.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      try {
+        var stored = localStorage.getItem('theme');
+        d.setAttribute('data-theme', stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+      } catch (e) { d.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <link rel="stylesheet" href="../blog/blog.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.querySelector('.post-body'), {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <nav id="site-nav" aria-label="Site navigation">
+    <div class="nav-inner">
+      <a class="nav-name" href="../index.html">Ioana Popescu</a>
+      <ul class="nav-links" role="list">
+        <li><a href="../index.html">About</a></li>
+        <li><a href="../research.html">Research</a></li>
+        <li><a href="../experience.html">Experience</a></li>
+        <li><a href="../education.html">Education</a></li>
+        <li><a href="../blog.html" class="active">Blog</a></li>
+      </ul>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark mode">
+        <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+        <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1">
+    <article class="page-section" aria-labelledby="post-title">
+      <a class="back-link" href="../blog.html">← All posts</a>
+      <header class="post-header">
+        <h1 id="post-title">Designing LLMs for the hardware they run on</h1>
+        <p class="post-meta"><time datetime="2026-12-02">2 December 2026</time> · Ioana Popescu</p>
+        <ul class="post-tags" role="list" aria-label="Tags">
+          <li><a class="tag" href="../blog.html?tag=LLMs">LLMs</a></li>
+          <li><a class="tag" href="../blog.html?tag=Inference">Inference</a></li>
+        </ul>
+      </header>
+
+      <div class="post-body">
+        <h2>Why LLM inference is hard</h2>
+        <p>As AI systems continue to scale up, LLM inference, which has to serve real requests in real time, becomes increasingly difficult. Ideally we would want such a system to operate at low latency, high throughput and high accuracy, but in practice, optimizing one objective often comes at the expense of the others.</p>
+        <p>Some very famous optimizations of LLM inference, which have now become the gold standard, include:</p>
+
+        <figure class="method-grid-figure" aria-label="Four standard optimizations of LLM inference">
+          <ul class="method-grid method-grid--steps" role="list">
+            <li>
+              <details class="method-card">
+                <summary>
+                  <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="2"/><path d="M5 12.3h22M5 19.7h22M12.3 5v22M19.7 5v22"/><rect x="12.3" y="12.3" width="7.4" height="7.4" fill="currentColor" stroke="none" style="fill: var(--accent)"/></svg>
+                  <span class="method-text"><span class="method-name">Optimizing attention</span><span class="method-desc">FlashAttention: compute it block by block</span></span>
+                  <span class="method-toggle" aria-hidden="true"></span>
+                </summary>
+                <div class="method-body">
+                  <div class="mc-part mc-context">
+                    <span class="mc-label">Context</span>
+                    <p>When computing attention on \(N\) tokens, standard attention materializes an \(N \times N\) matrix of attention scores in memory. This is very inefficient, and for very long contexts sometimes not even possible: models nowadays use context sizes of up to \(N = 10^6\) tokens, which means that in 32-bit precision, a single attention matrix would take \(10^{12} \times 4\) bytes \(= 4\) TB of memory, whereas even the biggest GPUs today have less than 300 GB, like the NVIDIA Blackwell Ultra (B300) or the AMD Instinct MI350X (288 GB each).</p>
+                  </div>
+                  <div class="mc-part mc-fix">
+                    <span class="mc-label">Proposed fix</span>
+                    <p>We can divide the matrices into smaller blocks, as matrix multiplication can be done block-wise. Each block of queries, keys and values is loaded from the GPU’s large but slow main memory (HBM) into its small but fast on-chip memory (SRAM), processed there, and only the result is written back, so the full \(N \times N\) matrix is never stored. The tricky part is the softmax, which normally needs a whole row of scores at once: this is solved with an <em>online softmax</em>, which keeps a running maximum and sum for each row and rescales the partial results as new blocks come in.</p>
+                    <p>Because the computation is organized around the GPU’s memory access patterns and leverages its fast on-chip memory, this dramatically speeds up attention, even though the number of FLOPs stays the same, and it reduces memory from \(O(N^2)\) to \(O(N)\). This method, together with fusing all the steps into a single CUDA kernel, is called FlashAttention (<a class="cite" href="#ref-dao2022">Dao et al., 2022</a>). Note that the result is exact, not an approximation of attention.</p>
+                  </div>
+                  <figure class="diagram" aria-labelledby="fig-flash-cap">
+                    <svg viewBox="0 0 640 292" role="img" aria-label="Left, standard attention: Q times K transpose produces an N by N score matrix stored in the GPU's main memory, then softmax and multiplication by V give the output O. Right, FlashAttention: Q, K, V and O are split into blocks in main memory; one block at a time is loaded into fast on-chip SRAM, where a block of scores goes through an online softmax with a running max and sum, and only the output block is written back.">
+                      <defs>
+                        <marker id="arrow-flash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                          <path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/>
+                        </marker>
+                      </defs>
+                      <!-- standard attention -->
+                      <text class="d-title" x="155" y="18" text-anchor="middle">Standard attention</text>
+                      <rect class="d-box" x="10" y="30" width="290" height="208" rx="8"/>
+                      <text class="d-label" x="22" y="50">GPU main memory (HBM)</text>
+                      <rect class="d-box" x="72" y="62" width="120" height="24" rx="3"/>
+                      <text class="d-label" x="132" y="78" text-anchor="middle">Kᵀ</text>
+                      <rect class="d-box" x="40" y="96" width="22" height="124" rx="3"/>
+                      <text class="d-label" x="51" y="162" text-anchor="middle">Q</text>
+                      <rect class="d-box-alt" x="72" y="96" width="120" height="124" rx="3"/>
+                      <text class="d-title" x="132" y="154" text-anchor="middle">S = QKᵀ</text>
+                      <text class="d-label" x="132" y="174" text-anchor="middle">N × N scores</text>
+                      <line class="d-stroke-muted" x1="196" y1="158" x2="254" y2="158" marker-end="url(#arrow-flash)"/>
+                      <text class="d-label" x="225" y="148" text-anchor="middle">softmax</text>
+                      <text class="d-label" x="225" y="176" text-anchor="middle">· V</text>
+                      <rect class="d-box" x="262" y="96" width="22" height="124" rx="3"/>
+                      <text class="d-label" x="273" y="162" text-anchor="middle">O</text>
+                      <text class="d-label" x="155" y="262" text-anchor="middle">N × N matrix written to and read from HBM:</text>
+                      <text class="d-label d-strong" x="155" y="280" text-anchor="middle">4 TB for N = 1M tokens</text>
+
+                      <!-- FlashAttention -->
+                      <text class="d-title" x="480" y="18" text-anchor="middle">FlashAttention</text>
+                      <rect class="d-box" x="330" y="30" width="300" height="100" rx="8"/>
+                      <text class="d-label" x="342" y="50">GPU main memory (HBM)</text>
+                      <rect class="d-box" x="380" y="60" width="28" height="12"/><rect class="d-box-accent" x="380" y="72" width="28" height="12"/><rect class="d-box" x="380" y="84" width="28" height="12"/><rect class="d-box" x="380" y="96" width="28" height="12"/>
+                      <text class="d-label" x="394" y="124" text-anchor="middle">Q</text>
+                      <rect class="d-box" x="440" y="60" width="28" height="12"/><rect class="d-box" x="440" y="72" width="28" height="12"/><rect class="d-box-accent" x="440" y="84" width="28" height="12"/><rect class="d-box" x="440" y="96" width="28" height="12"/>
+                      <text class="d-label" x="454" y="124" text-anchor="middle">K</text>
+                      <rect class="d-box" x="500" y="60" width="28" height="12"/><rect class="d-box" x="500" y="72" width="28" height="12"/><rect class="d-box-accent" x="500" y="84" width="28" height="12"/><rect class="d-box" x="500" y="96" width="28" height="12"/>
+                      <text class="d-label" x="514" y="124" text-anchor="middle">V</text>
+                      <rect class="d-box" x="570" y="60" width="28" height="12"/><rect class="d-box-accent" x="570" y="72" width="28" height="12"/><rect class="d-box" x="570" y="84" width="28" height="12"/><rect class="d-box" x="570" y="96" width="28" height="12"/>
+                      <text class="d-label" x="584" y="124" text-anchor="middle">O</text>
+                      <line class="d-stroke-muted" x1="410" y1="134" x2="410" y2="166" marker-end="url(#arrow-flash)"/>
+                      <text class="d-label" x="418" y="150">load blocks</text>
+                      <line class="d-stroke-muted" x1="580" y1="166" x2="580" y2="134" marker-end="url(#arrow-flash)"/>
+                      <text class="d-label" x="572" y="160" text-anchor="end">write output</text>
+                      <rect class="d-box-accent" x="360" y="170" width="250" height="72" rx="8"/>
+                      <text class="d-label d-accent d-strong" x="485" y="188" text-anchor="middle">on-chip SRAM (small, fast)</text>
+                      <text class="d-label" x="485" y="210" text-anchor="middle">block of scores → online softmax → · V</text>
+                      <text class="d-label" x="485" y="229" text-anchor="middle">running max &amp; sum per row</text>
+                      <text class="d-label" x="485" y="262" text-anchor="middle">one fused kernel, the N × N matrix is never stored:</text>
+                      <text class="d-label d-accent d-strong" x="485" y="280" text-anchor="middle">memory O(N) instead of O(N²)</text>
+                    </svg>
+                    <figcaption id="fig-flash-cap">Standard attention stores the full \(N \times N\) score matrix in slow memory. FlashAttention streams blocks through fast on-chip memory and only writes back the output.</figcaption>
+                  </figure>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="method-card">
+                <summary>
+                  <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="8" rx="10" ry="3.5"/><path d="M6 8v16c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5V8"/><path d="M6 16c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5"/></svg>
+                  <span class="method-text"><span class="method-name">KV caching</span><span class="method-desc">Reuse keys and values you already computed</span></span>
+                  <span class="method-toggle" aria-hidden="true"></span>
+                </summary>
+                <div class="method-body">
+                  <div class="mc-part mc-context">
+                    <span class="mc-label">Context</span>
+                    <p>In autoregressive generation, every time we predict the next token, we would have to recompute the key and value projections of all previous tokens (e.g. the tokens in the user prompt), which is useless repeated computation, as they don’t change.</p>
+                  </div>
+                  <div class="mc-part mc-fix">
+                    <span class="mc-label">Proposed fix</span>
+                    <p>We actually don’t need the previous tokens themselves in the attention computation, only their key and value vectors (the query vector comes from the current token, the one we are using to generate the next). Thus we can compute these once and store them in a KV cache, for each layer and attention head, on the GPU that does the forward pass for that layer.</p>
+                    <p>Nowadays, the KV cache is usually stored in a PagedAttention manner (<a class="cite" href="#ref-kwon2023">Kwon et al., 2023</a>): like virtual memory in an operating system, the cache is split into small fixed-size blocks that are allocated as the sequence grows, to avoid pre-allocating in advance a fixed amount of physical memory for the longest possible sequence.</p>
+                  </div>
+                  <figure class="diagram" aria-labelledby="fig-kv-cap">
+                    <svg viewBox="0 0 640 340" role="img" aria-label="Top: one decoding step. The tokens The, cat, sat already have their keys and values in the KV cache. The current token, on, computes a query, key and value; its key and value are added to the cache, and attention uses its query with all cached keys and values to produce the next token. Bottom: PagedAttention stores the cache of request A in three logical blocks of four tokens, which are placed in non-adjacent physical blocks of GPU memory, between blocks of request B and free blocks.">
+                      <defs>
+                        <marker id="arrow-kv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                          <path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/>
+                        </marker>
+                      </defs>
+                      <!-- one decoding step -->
+                      <text class="d-title" x="10" y="18">One decoding step</text>
+                      <rect class="d-box" x="20" y="30" width="62" height="28" rx="6"/><text class="d-label" x="51" y="49" text-anchor="middle">The</text>
+                      <rect class="d-box" x="90" y="30" width="62" height="28" rx="6"/><text class="d-label" x="121" y="49" text-anchor="middle">cat</text>
+                      <rect class="d-box" x="160" y="30" width="62" height="28" rx="6"/><text class="d-label" x="191" y="49" text-anchor="middle">sat</text>
+                      <rect class="d-box-accent" x="230" y="30" width="62" height="28" rx="6"/><text class="d-label d-accent d-strong" x="261" y="49" text-anchor="middle">on</text>
+
+                      <rect class="d-stroke-accent d-dashed" fill="none" x="14" y="80" width="284" height="48" rx="6"/>
+                      <rect class="d-box" x="22" y="91" width="26" height="26" rx="3"/><text class="d-label" x="35" y="108" text-anchor="middle">k</text>
+                      <rect class="d-box" x="52" y="91" width="26" height="26" rx="3"/><text class="d-label" x="65" y="108" text-anchor="middle">v</text>
+                      <rect class="d-box" x="92" y="91" width="26" height="26" rx="3"/><text class="d-label" x="105" y="108" text-anchor="middle">k</text>
+                      <rect class="d-box" x="122" y="91" width="26" height="26" rx="3"/><text class="d-label" x="135" y="108" text-anchor="middle">v</text>
+                      <rect class="d-box" x="162" y="91" width="26" height="26" rx="3"/><text class="d-label" x="175" y="108" text-anchor="middle">k</text>
+                      <rect class="d-box" x="192" y="91" width="26" height="26" rx="3"/><text class="d-label" x="205" y="108" text-anchor="middle">v</text>
+                      <rect class="d-box-accent" x="232" y="91" width="26" height="26" rx="3"/><text class="d-label d-accent d-strong" x="245" y="108" text-anchor="middle">k</text>
+                      <rect class="d-box-accent" x="262" y="91" width="26" height="26" rx="3"/><text class="d-label d-accent d-strong" x="275" y="108" text-anchor="middle">v</text>
+                      <line class="d-stroke-muted" x1="261" y1="60" x2="261" y2="88" marker-end="url(#arrow-kv)"/>
+
+                      <rect class="d-box-accent" x="318" y="30" width="30" height="28" rx="6"/><text class="d-label d-accent d-strong" x="333" y="49" text-anchor="middle">q</text>
+                      <line class="d-stroke-muted" x1="294" y1="44" x2="314" y2="44" marker-end="url(#arrow-kv)"/>
+
+                      <rect class="d-box" x="400" y="62" width="110" height="52" rx="6"/>
+                      <text class="d-title" x="455" y="93" text-anchor="middle">attention</text>
+                      <line class="d-stroke-muted" x1="350" y1="52" x2="396" y2="74" marker-end="url(#arrow-kv)"/>
+                      <line class="d-stroke-muted" x1="300" y1="104" x2="396" y2="100" marker-end="url(#arrow-kv)"/>
+                      <text class="d-label" x="348" y="124" text-anchor="middle">all past k, v</text>
+                      <line class="d-stroke-muted" x1="512" y1="88" x2="546" y2="88" marker-end="url(#arrow-kv)"/>
+                      <rect class="d-box d-dashed" x="550" y="74" width="70" height="28" rx="6"/><text class="d-label" x="585" y="93" text-anchor="middle">the</text>
+                      <text class="d-label" x="585" y="120" text-anchor="middle">next token</text>
+
+                      <text class="d-label d-accent d-strong" x="14" y="148">KV cache: k, v of past tokens are computed once and reused</text>
+                      <text class="d-label" x="14" y="166">highlighted: k, v of the current token, added to the cache</text>
+
+                      <!-- paged storage -->
+                      <text class="d-title" x="10" y="204">PagedAttention: the cache is stored in fixed-size blocks</text>
+                      <text class="d-label" x="20" y="228">request A, logical blocks</text>
+                      <text class="d-label" x="330" y="228">GPU memory, physical blocks</text>
+
+                      <rect class="d-box-accent" x="20" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="35.5" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="51" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="66.5" y="258" width="15.5" height="34"/>
+                      <rect class="d-box-accent" x="90" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="105.5" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="121" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="136.5" y="258" width="15.5" height="34"/>
+                      <rect class="d-box-accent" x="160" y="258" width="15.5" height="34"/><rect class="d-box-accent" x="175.5" y="258" width="15.5" height="34"/><rect class="d-box-alt" x="191" y="258" width="15.5" height="34"/><rect class="d-box-alt" x="206.5" y="258" width="15.5" height="34"/>
+                      <text class="d-label" x="51" y="310" text-anchor="middle">block 0</text>
+                      <text class="d-label" x="121" y="310" text-anchor="middle">block 1</text>
+                      <text class="d-label" x="191" y="310" text-anchor="middle">block 2</text>
+
+                      <rect class="d-box" x="330" y="258" width="34" height="34" rx="3"/><text class="d-label" x="347" y="280" text-anchor="middle">B</text>
+                      <rect class="d-box-accent" x="368" y="258" width="34" height="34" rx="3"/><text class="d-label d-accent d-strong" x="385" y="280" text-anchor="middle">A0</text>
+                      <rect class="d-box-alt" x="406" y="258" width="34" height="34" rx="3"/>
+                      <rect class="d-box" x="444" y="258" width="34" height="34" rx="3"/><text class="d-label" x="461" y="280" text-anchor="middle">B</text>
+                      <rect class="d-box-accent" x="482" y="258" width="34" height="34" rx="3"/><text class="d-label d-accent d-strong" x="499" y="280" text-anchor="middle">A1</text>
+                      <rect class="d-box-alt" x="520" y="258" width="34" height="34" rx="3"/>
+                      <rect class="d-box-accent" x="558" y="258" width="34" height="34" rx="3"/><text class="d-label d-accent d-strong" x="575" y="280" text-anchor="middle">A2</text>
+                      <rect class="d-box-alt" x="596" y="258" width="34" height="34" rx="3"/>
+                      <text class="d-label" x="330" y="310">dashed: free</text>
+
+                      <path class="d-stroke-accent" fill="none" d="M51 256 C 51 240, 385 240, 385 254" marker-end="url(#arrow-kv)"/>
+                      <path class="d-stroke-accent" fill="none" d="M121 256 C 121 236, 499 236, 499 254" marker-end="url(#arrow-kv)"/>
+                      <path class="d-stroke-accent" fill="none" d="M191 256 C 191 232, 575 232, 575 254" marker-end="url(#arrow-kv)"/>
+                      <text class="d-label" x="320" y="334" text-anchor="middle">blocks are allocated only when needed, anywhere in memory: nothing is reserved in advance</text>
+                    </svg>
+                    <figcaption id="fig-kv-cap">Top: at each step, only the new token’s key and value are computed; the rest come from the cache. Bottom: PagedAttention stores the cache in small blocks, so memory is used only as the answer grows.</figcaption>
+                  </figure>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="method-card">
+                <summary>
+                  <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8h9M17 8h10M5 16h15M23 16h4M5 24h6M14 24h13"/></svg>
+                  <span class="method-text"><span class="method-name">Continuous batching</span><span class="method-desc">Fill a finished request’s slot right away</span></span>
+                  <span class="method-toggle" aria-hidden="true"></span>
+                </summary>
+                <div class="method-body">
+                  <div class="mc-part mc-context">
+                    <span class="mc-label">Context</span>
+                    <p>When receiving multiple requests from users, we would like to batch them together and process them in the same forward pass of the model, to use the GPU efficiently. But requests generate answers of very different lengths. If we just batch them naively and wait for all of them to finish before starting the next batch, the short requests finish early and leave their slots idle, while new requests wait in the queue: the whole batch has to wait for its slowest request, the straggler.</p>
+                  </div>
+                  <div class="mc-part mc-fix">
+                    <span class="mc-label">Proposed fix</span>
+                    <p>Continuous batching (<a class="cite" href="#ref-yu2022">Yu et al., 2022</a>), which schedules requests at the level of single decoding steps: as soon as a request finishes, a new one takes its place in the batch at the very next step. As a side note, the popular inference framework vLLM is based on <strong>PagedAttention KV caching and continuous batching</strong>.</p>
+                  </div>
+                  <figure class="diagram" aria-labelledby="fig-batch-cap">
+                    <svg viewBox="0 0 640 358" role="img" aria-label="Timeline of four batch slots. With static batching, requests R1 to R4 start together; slots stay idle after short requests finish, until R2, the longest, finishes at step 7; then R5 to R8 start, and everything is done at step 13. With continuous batching, R5 starts at step 3 right after R1 finishes, R6 at step 4, R7 at step 5 and R8 at step 7, so everything is done at step 11, with no idle slots.">
+            <text class="d-title" x="10" y="20">Static batching</text>
+            <text class="d-label" x="100" y="50" text-anchor="end">slot 1</text>
+            <text class="d-label" x="100" y="74" text-anchor="end">slot 2</text>
+            <text class="d-label" x="100" y="98" text-anchor="end">slot 3</text>
+            <text class="d-label" x="100" y="122" text-anchor="end">slot 4</text>
+            <rect class="d-box" x="111" y="36" width="100" height="19" rx="3"/>
+            <text class="d-label" x="161.0" y="50" text-anchor="middle">R1</text>
+            <rect class="d-box-alt" x="213" y="36" width="134" height="19" rx="3"/>
+            <rect class="d-box" x="111" y="60" width="236" height="19" rx="3"/>
+            <text class="d-label" x="229.0" y="74" text-anchor="middle">R2</text>
+            <rect class="d-box" x="111" y="84" width="134" height="19" rx="3"/>
+            <text class="d-label" x="178.0" y="98" text-anchor="middle">R3</text>
+            <rect class="d-box-alt" x="247" y="84" width="100" height="19" rx="3"/>
+            <rect class="d-box" x="111" y="108" width="168" height="19" rx="3"/>
+            <text class="d-label" x="195.0" y="122" text-anchor="middle">R4</text>
+            <rect class="d-box-alt" x="281" y="108" width="66" height="19" rx="3"/>
+            <rect class="d-box" x="349" y="36" width="168" height="19" rx="3"/>
+            <text class="d-label" x="433.0" y="50" text-anchor="middle">R5</text>
+            <rect class="d-box-alt" x="519" y="36" width="32" height="19" rx="3"/>
+            <rect class="d-box" x="349" y="60" width="100" height="19" rx="3"/>
+            <text class="d-label" x="399.0" y="74" text-anchor="middle">R6</text>
+            <rect class="d-box-alt" x="451" y="60" width="100" height="19" rx="3"/>
+            <rect class="d-box" x="349" y="84" width="202" height="19" rx="3"/>
+            <text class="d-label" x="450.0" y="98" text-anchor="middle">R7</text>
+            <rect class="d-box" x="349" y="108" width="134" height="19" rx="3"/>
+            <text class="d-label" x="416.0" y="122" text-anchor="middle">R8</text>
+            <rect class="d-box-alt" x="485" y="108" width="66" height="19" rx="3"/>
+            <line class="d-stroke-muted d-dashed" x1="348" y1="30" x2="348" y2="133"/>
+            <text class="d-label" x="352" y="26">next batch starts</text>
+            <line class="d-stroke-muted" x1="552" y1="30" x2="552" y2="133"/>
+            <text class="d-label d-strong" x="558" y="74">all done:</text>
+            <text class="d-label d-strong" x="558" y="94">step 13</text>
+            <text class="d-title" x="10" y="170">Continuous batching</text>
+            <text class="d-label" x="100" y="200" text-anchor="end">slot 1</text>
+            <text class="d-label" x="100" y="224" text-anchor="end">slot 2</text>
+            <text class="d-label" x="100" y="248" text-anchor="end">slot 3</text>
+            <text class="d-label" x="100" y="272" text-anchor="end">slot 4</text>
+            <rect class="d-box" x="111" y="186" width="100" height="19" rx="3"/>
+            <text class="d-label" x="161.0" y="200" text-anchor="middle">R1</text>
+            <rect class="d-box-accent" x="213" y="186" width="168" height="19" rx="3"/>
+            <text class="d-label d-accent d-strong" x="297.0" y="200" text-anchor="middle">R5</text>
+            <rect class="d-box" x="111" y="210" width="236" height="19" rx="3"/>
+            <text class="d-label" x="229.0" y="224" text-anchor="middle">R2</text>
+            <rect class="d-box-accent" x="349" y="210" width="134" height="19" rx="3"/>
+            <text class="d-label d-accent d-strong" x="416.0" y="224" text-anchor="middle">R8</text>
+            <rect class="d-box" x="111" y="234" width="134" height="19" rx="3"/>
+            <text class="d-label" x="178.0" y="248" text-anchor="middle">R3</text>
+            <rect class="d-box-accent" x="247" y="234" width="100" height="19" rx="3"/>
+            <text class="d-label d-accent d-strong" x="297.0" y="248" text-anchor="middle">R6</text>
+            <rect class="d-box" x="111" y="258" width="168" height="19" rx="3"/>
+            <text class="d-label" x="195.0" y="272" text-anchor="middle">R4</text>
+            <rect class="d-box-accent" x="281" y="258" width="202" height="19" rx="3"/>
+            <text class="d-label d-accent d-strong" x="382.0" y="272" text-anchor="middle">R7</text>
+            <line class="d-stroke-accent" x1="484" y1="180" x2="484" y2="283"/>
+            <text class="d-label d-accent d-strong" x="490" y="224">all done:</text>
+            <text class="d-label d-accent d-strong" x="490" y="244">step 11</text>
+            <line class="d-axis" x1="110" y1="296" x2="620" y2="296"/>
+            <line class="d-axis" x1="110" y1="296" x2="110" y2="300"/>
+            <line class="d-axis" x1="144" y1="296" x2="144" y2="300"/>
+            <line class="d-axis" x1="178" y1="296" x2="178" y2="300"/>
+            <line class="d-axis" x1="212" y1="296" x2="212" y2="300"/>
+            <line class="d-axis" x1="246" y1="296" x2="246" y2="300"/>
+            <line class="d-axis" x1="280" y1="296" x2="280" y2="300"/>
+            <line class="d-axis" x1="314" y1="296" x2="314" y2="300"/>
+            <line class="d-axis" x1="348" y1="296" x2="348" y2="300"/>
+            <line class="d-axis" x1="382" y1="296" x2="382" y2="300"/>
+            <line class="d-axis" x1="416" y1="296" x2="416" y2="300"/>
+            <line class="d-axis" x1="450" y1="296" x2="450" y2="300"/>
+            <line class="d-axis" x1="484" y1="296" x2="484" y2="300"/>
+            <line class="d-axis" x1="518" y1="296" x2="518" y2="300"/>
+            <line class="d-axis" x1="552" y1="296" x2="552" y2="300"/>
+            <line class="d-axis" x1="586" y1="296" x2="586" y2="300"/>
+            <line class="d-axis" x1="620" y1="296" x2="620" y2="300"/>
+            <text class="d-label" x="365.0" y="318" text-anchor="middle">time (decoding steps) →</text>
+            <rect class="d-box-alt" x="110" y="330" width="26" height="14" rx="3"/>
+            <text class="d-label" x="144" y="342">slot idle, waiting for the batch</text>
+            <rect class="d-box-accent" x="360" y="330" width="26" height="14" rx="3"/>
+            <text class="d-label" x="394" y="342">joins as soon as a slot frees</text>
+                    </svg>
+                    <figcaption id="fig-batch-cap">Eight requests on a batch of four slots. Static batching waits for the slowest request in each batch; continuous batching refills a slot as soon as it frees up.</figcaption>
+                  </figure>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="method-card">
+                <summary>
+                  <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h8M28 16h-8M9 12l4 4-4 4M23 12l-4 4 4 4"/><path d="M16 6v20"/></svg>
+                  <span class="method-text"><span class="method-name">Quantization</span><span class="method-desc">Compress the model into fewer bits</span></span>
+                  <span class="method-toggle" aria-hidden="true"></span>
+                </summary>
+                <div class="method-body">
+                  <div class="mc-part mc-context">
+                    <span class="mc-label">Context</span>
+                    <p>Keeping model weights, activations etc. in high precision (e.g. 16 or 32 bits) takes a lot of memory, and moving them around takes time. And high precision is often not even necessary, as models are robust to small perturbations of their weights.</p>
+                  </div>
+                  <div class="mc-part mc-fix">
+                    <span class="mc-label">Proposed fix</span>
+                    <p>Quantization: representing the weights (and sometimes the activations) in lower precision, e.g. 4 bits instead of 16. Weight-only methods like GPTQ (<a class="cite" href="#ref-frantar2023gptq">Frantar et al., 2023</a>) store the weights in 4 bits and dequantize them back to 16 bits right before the multiplication. This adds a small overhead, especially since many GPUs don’t support a native 4-bit type (the newest NVIDIA Blackwell GPUs do), but because much less data has to be moved, it gives large speed-ups overall without hurting accuracy much.</p>
+                    <p>Another option is sparsification: setting less important weights to zero, as in SparseGPT (<a class="cite" href="#ref-frantar2023sparsegpt">Frantar and Alistarh, 2023</a>).</p>
+                  </div>
+                  <figure class="diagram" aria-labelledby="fig-quant-cap">
+                    <svg viewBox="0 0 640 214" role="img" aria-label="A 3 by 3 block of 16-bit weights, such as 0.91, is quantized once into 4-bit integers between minus 7 and 7, such as 5, plus one scale s equal to 0.196. The 4-bit weights are stored in GPU memory and are four times fewer bytes to load. On chip, right before the matrix multiplication, each weight is dequantized as s times q, for example 0.196 times 5 equals 0.98, close to 0.91, and multiplied in 16-bit.">
+                      <defs>
+                        <marker id="arrow-quant" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                          <path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/>
+                        </marker>
+                      </defs>
+                      <text class="d-label d-strong" x="86" y="40" text-anchor="middle">16-bit weights</text>
+                      <rect class="d-box" x="20" y="50" width="44" height="26"/><text class="d-label" x="42" y="68" text-anchor="middle">0.42</text>
+                      <rect class="d-box" x="64" y="50" width="44" height="26"/><text class="d-label" x="86" y="68" text-anchor="middle">−1.37</text>
+                      <rect class="d-box" x="108" y="50" width="44" height="26"/><text class="d-label" x="130" y="68" text-anchor="middle">0.08</text>
+                      <rect class="d-box-accent" x="20" y="76" width="44" height="26"/><text class="d-label d-accent d-strong" x="42" y="94" text-anchor="middle">0.91</text>
+                      <rect class="d-box" x="64" y="76" width="44" height="26"/><text class="d-label" x="86" y="94" text-anchor="middle">−0.24</text>
+                      <rect class="d-box" x="108" y="76" width="44" height="26"/><text class="d-label" x="130" y="94" text-anchor="middle">1.12</text>
+                      <rect class="d-box" x="20" y="102" width="44" height="26"/><text class="d-label" x="42" y="120" text-anchor="middle">−0.65</text>
+                      <rect class="d-box" x="64" y="102" width="44" height="26"/><text class="d-label" x="86" y="120" text-anchor="middle">0.33</text>
+                      <rect class="d-box" x="108" y="102" width="44" height="26"/><text class="d-label" x="130" y="120" text-anchor="middle">−0.97</text>
+                      <text class="d-label" x="86" y="148" text-anchor="middle">2 bytes each</text>
+
+                      <line class="d-stroke-muted" x1="160" y1="89" x2="206" y2="89" marker-end="url(#arrow-quant)"/>
+                      <text class="d-label" x="183" y="80" text-anchor="middle">quantize</text>
+                      <text class="d-label" x="183" y="106" text-anchor="middle">once</text>
+
+                      <text class="d-label d-strong" x="262" y="40" text-anchor="middle">4-bit integers</text>
+                      <rect class="d-box" x="214" y="50" width="32" height="26"/><text class="d-label" x="230" y="68" text-anchor="middle">2</text>
+                      <rect class="d-box" x="246" y="50" width="32" height="26"/><text class="d-label" x="262" y="68" text-anchor="middle">−7</text>
+                      <rect class="d-box" x="278" y="50" width="32" height="26"/><text class="d-label" x="294" y="68" text-anchor="middle">0</text>
+                      <rect class="d-box-accent" x="214" y="76" width="32" height="26"/><text class="d-label d-accent d-strong" x="230" y="94" text-anchor="middle">5</text>
+                      <rect class="d-box" x="246" y="76" width="32" height="26"/><text class="d-label" x="262" y="94" text-anchor="middle">−1</text>
+                      <rect class="d-box" x="278" y="76" width="32" height="26"/><text class="d-label" x="294" y="94" text-anchor="middle">6</text>
+                      <rect class="d-box" x="214" y="102" width="32" height="26"/><text class="d-label" x="230" y="120" text-anchor="middle">−3</text>
+                      <rect class="d-box" x="246" y="102" width="32" height="26"/><text class="d-label" x="262" y="120" text-anchor="middle">2</text>
+                      <rect class="d-box" x="278" y="102" width="32" height="26"/><text class="d-label" x="294" y="120" text-anchor="middle">−5</text>
+                      <text class="d-label" x="262" y="148" text-anchor="middle">0.5 bytes each, in HBM</text>
+                      <text class="d-label" x="262" y="166" text-anchor="middle">+ one scale s = 0.196</text>
+
+                      <line class="d-stroke-accent" x1="322" y1="89" x2="412" y2="89" marker-end="url(#arrow-quant)"/>
+                      <text class="d-label d-accent d-strong" x="367" y="80" text-anchor="middle">4× fewer bytes</text>
+                      <text class="d-label" x="367" y="106" text-anchor="middle">to load</text>
+
+                      <text class="d-label" x="523" y="40" text-anchor="middle">on-chip, right before the matmul</text>
+                      <rect class="d-box-accent" x="420" y="50" width="206" height="78" rx="6"/>
+                      <text class="d-label d-strong" x="523" y="74" text-anchor="middle">dequantize: w ≈ s · q</text>
+                      <text class="d-label" x="523" y="94" text-anchor="middle">0.196 × 5 = 0.98 ≈ 0.91</text>
+                      <text class="d-label" x="523" y="116" text-anchor="middle">then multiply in 16-bit</text>
+
+                      <text class="d-label" x="320" y="204" text-anchor="middle">a small rounding error per weight, but moving the weights, often the bottleneck, gets 4× cheaper</text>
+                    </svg>
+                    <figcaption id="fig-quant-cap">Weight-only quantization, as in GPTQ: weights are stored as 4-bit integers plus a scale, and turned back into 16-bit numbers on chip, just before they are used.</figcaption>
+                  </figure>
+                </div>
+              </details>
+            </li>
+          </ul>
+        </figure>
+
+        <p>There are many more methods for speeding up serving, as this is an active area of research, including speculative decoding (<a class="cite" href="#ref-leviathan2023">Leviathan et al., 2023</a>) and disaggregated prefill and decoding (<a class="cite" href="#ref-zhong2024">Zhong et al., 2024</a>), but also hardware-software co-design, which we will look at next.</p>
+
+        <h2>Designing the model with the hardware in mind</h2>
+        <p>One interesting idea that has circulated recently is to change the transformer architecture from a hardware-software co-design perspective: designing transformer variants while thinking about how they are going to be served during inference, and optimizing the architecture for that.</p>
+        <p>The paper I will talk about today, “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>), explores exactly this: how to change the <span class="term" tabindex="0" aria-describedby="tip-moe">MoE transformer<span class="term-tip" role="tooltip" id="tip-moe"><strong>MoE transformer.</strong> A transformer architecture where the feed-forward networks after self-attention are replaced by MoE blocks.</span></span> to get both high accuracy and low latency. And it is not just a research idea: LatentMoE is used in NVIDIA’s Nemotron 3 Super and Ultra models.</p>
+        <p>Mixture-of-Experts (MoE) architectures (<a class="cite" href="#ref-shazeer2017">Shazeer et al., 2017</a>) let models scale their number of parameters while keeping the number of floating-point operations (FLOPs) per token fixed, by routing each token to only a small subset of the available experts, chosen by a router.</p>
+        <figure class="diagram" aria-labelledby="fig-moe-cap">
+          <svg viewBox="0 0 640 236" role="img" aria-label="An MoE layer: a token goes to the router, which scores all eight experts and sends the token to the top two, experts 2 and 6, with weights 0.6 and 0.4. Their outputs are combined in a weighted sum. Only K of N experts run, so FLOPs grow with K and parameters with N.">
+            <defs><marker id="arrow-moe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <defs><marker id="arrow-moe-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-accent" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <rect class="d-box" x="14" y="95" width="76" height="36" rx="6"/>
+            <text class="d-label" x="52" y="118" text-anchor="middle">token x</text>
+            <line class="d-stroke-muted" x1="92" y1="113" x2="116" y2="113" marker-end="url(#arrow-moe)"/>
+            <rect class="d-box" x="120" y="95" width="80" height="36" rx="6"/>
+            <text class="d-title" x="160" y="118" text-anchor="middle">router</text>
+            <rect class="d-box" x="260" y="12" width="120" height="22" rx="4"/>
+            <text class="d-label" x="320" y="27.5" text-anchor="middle">expert 1</text>
+            <rect class="d-box-accent" x="260" y="39" width="120" height="22" rx="4"/>
+            <text class="d-label d-accent d-strong" x="320" y="54.5" text-anchor="middle">expert 2</text>
+            <path class="d-stroke-accent" fill="none" d="M202 113 C 230 113, 230 50, 256 50" marker-end="url(#arrow-moe-acc)"/>
+            <text class="d-label d-accent" x="238" y="44" text-anchor="middle">0.6</text>
+            <path class="d-stroke-accent" fill="none" d="M382 50 C 405 50, 405 113, 426 113" marker-end="url(#arrow-moe-acc)"/>
+            <rect class="d-box" x="260" y="66" width="120" height="22" rx="4"/>
+            <text class="d-label" x="320" y="81.5" text-anchor="middle">expert 3</text>
+            <rect class="d-box" x="260" y="93" width="120" height="22" rx="4"/>
+            <text class="d-label" x="320" y="108.5" text-anchor="middle">expert 4</text>
+            <rect class="d-box" x="260" y="120" width="120" height="22" rx="4"/>
+            <text class="d-label" x="320" y="135.5" text-anchor="middle">expert 5</text>
+            <rect class="d-box-accent" x="260" y="147" width="120" height="22" rx="4"/>
+            <text class="d-label d-accent d-strong" x="320" y="162.5" text-anchor="middle">expert 6</text>
+            <path class="d-stroke-accent" fill="none" d="M202 113 C 230 113, 230 158, 256 158" marker-end="url(#arrow-moe-acc)"/>
+            <text class="d-label d-accent" x="238" y="174" text-anchor="middle">0.4</text>
+            <path class="d-stroke-accent" fill="none" d="M382 158 C 405 158, 405 113, 426 113" marker-end="url(#arrow-moe-acc)"/>
+            <rect class="d-box" x="260" y="174" width="120" height="22" rx="4"/>
+            <text class="d-label" x="320" y="189.5" text-anchor="middle">expert 7</text>
+            <rect class="d-box" x="260" y="201" width="120" height="22" rx="4"/>
+            <text class="d-label" x="320" y="216.5" text-anchor="middle">expert 8</text>
+            <rect class="d-box" x="430" y="95" width="104" height="36" rx="6"/>
+            <text class="d-label" x="482" y="118" text-anchor="middle">weighted sum</text>
+            <line class="d-stroke-muted" x1="536" y1="113" x2="560" y2="113" marker-end="url(#arrow-moe)"/>
+            <rect class="d-box" x="564" y="95" width="66" height="36" rx="6"/>
+            <text class="d-label" x="597" y="118" text-anchor="middle">output</text>
+            <text class="d-label d-strong" x="482" y="170" text-anchor="middle">only K of N experts run:</text>
+            <text class="d-label" x="482" y="188" text-anchor="middle">FLOPs grow with K,</text>
+            <text class="d-label" x="482" y="206" text-anchor="middle">parameters with N</text>
+            <text class="d-label" x="160" y="160" text-anchor="middle">scores all experts,</text>
+            <text class="d-label" x="160" y="178" text-anchor="middle">keeps the top K</text>
+          </svg>
+          <figcaption id="fig-moe-cap">An MoE layer with \(N = 8\) experts and \(K = 2\) active per token (a small illustration). The router picks the top-\(K\) experts for each token and mixes their outputs.</figcaption>
+        </figure>
+        <p>The authors argue that when designing transformer architectures, we should not only consider accuracy per FLOP, which measures computational efficiency (and where MoE does well), but also accuracy per parameter, because in inference, latency is often dominated by the time it takes to move the model parameters and the data around: from the GPU’s memory to its compute cores, and between GPUs.</p>
+
+        <h2>Memory-bound or compute-bound? The roofline model</h2>
+        <p>This problem, that moving the data around may be the bottleneck, can be analyzed using a roofline model (<a class="cite" href="#ref-williams2009">Williams et al., 2009</a>), which distinguishes two inference regimes:</p>
+        <ul>
+          <li>the <strong>memory-bound</strong> regime, when few tokens are processed at once: moving the data is limited by the memory bandwidth, which is more restrictive than the compute budget</li>
+          <li>the <strong>compute-bound</strong> regime, when many tokens are processed at once: the forward pass needs many FLOPs, the computational capacity of the GPU is reached, and computing becomes slower than moving the data</li>
+        </ul>
+        <p>To tell the two regimes apart, i.e. whether the bottleneck is the memory or the compute, we compare the arithmetic intensity \(I\) of the forward pass (the number of FLOPs per byte of data we need to move) against the same ratio for the hardware:</p>
+        \[ I = \frac{\text{FLOPs}}{\text{bytes moved}} \qquad \text{vs.} \qquad I_{\text{hw}} = \frac{X}{BW} \]
+        <p>where \(X\) is the peak FLOP throughput of the GPU in the desired precision (in FLOPs per second) and \(BW\) is its memory bandwidth (in bytes per second).</p>
+        <p>The roofline model states a simple rule: if our arithmetic intensity is bigger than the hardware’s \(X/BW\), we are in the compute-bound regime, whereas if it is smaller, we are in the memory-bound regime.</p>
+        <p>Another way to see this: assume we do \(F\) operations that need \(D\) bytes of data. The rule above says that if \(F/D > X/BW\), we are compute-bound. If we rearrange the terms, we get \(F/X > D/BW\). But \(F/X\) is nothing but the number of FLOPs we need to do, divided by the throughput in FLOPs per second, which equals the number of seconds needed for the computation. Similarly, \(D/BW\) is the number of bytes we need to read or write, divided by the bandwidth in bytes per second, which equals the number of seconds needed to move the data. Since a GPU can load data and compute at the same time, the total time is roughly the larger of the two:</p>
+        \[ T \approx \max\left(\frac{F}{X},\ \frac{D}{BW}\right) \]
+        <p>so the bottleneck is the slowest part, which, by the inequality, in this case is the computation.</p>
+
+        <h2>A worked example: one MoE layer on 64 GPUs</h2>
+        <p>Next, I will work through the details of an example from the paper, showing how the roofline model looks in practice for a standard MoE layer.</p>
+        <p>Assume we work in FP4 precision on NVIDIA GB200 GPUs, which have a peak FP4 Tensor Core throughput of \(X = 10\) PFLOPs/s and an HBM memory bandwidth of \(BW = 8\) TB/s. The arithmetic intensity threshold of the hardware is thus</p>
+        \[ \frac{X}{BW} = \frac{10 \times 10^{15}}{8 \times 10^{12}} = 1250 \ \text{FLOPs/byte}. \]
+        <p>Assume we have \(N = 128\) experts, distributed 2 per GPU across 64 GPUs, and that each token is routed to \(K = 8\) active experts (this is the setup of Qwen3-235B-A22B). Each expert is a small feed-forward network: a linear projection from the token hidden dimension \(d = 4096\) to a smaller intermediate dimension \(m = 1536\) (a \(d \times m\) matrix), followed by a projection back from \(m\) to \(d\) (an \(m \times d\) matrix).</p>
+        <p>Assume the input is \(t\) tokens of hidden dimension \(d\), where \(t\) is the total number of tokens processed in one forward pass across all 64 GPUs. Note that this is not the length of a single prompt: during decoding, each request in the batch adds only one new token per step, so \(t\) is roughly the number of requests we serve at once. On average, an expert receives \(t_{\text{exp}} = \frac{K}{N}\, t\) tokens (if we assume each expert is activated equally often), and thus each GPU processes \(2\,t_{\text{exp}}\) tokens for its two experts.</p>
+        <figure class="diagram" aria-labelledby="fig-gpus-cap">
+          <svg viewBox="0 0 640 250" role="img" aria-label="A grid of 64 GPUs, each holding 2 experts, 128 in total. Eight experts, spread over different GPUs, are highlighted: the ones a single token is routed to. On average each expert receives t over 16 tokens, so each GPU processes about twice that.">
+            <text class="d-title" x="10" y="20">64 GPUs, 2 experts each (N = 128 experts)</text>
+            <rect class="d-box-accent" x="450" y="8" width="12" height="14" rx="2"/>
+            <text class="d-label" x="468" y="20">experts chosen for one token</text>
+            <rect class="d-box" x="32" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="35" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="49" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="68" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="71" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="85" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="104" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-box-accent" x="107" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="121" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="140" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="143" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="157" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="176" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="179" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="193" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="212" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="215" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="229" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="248" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="251" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="265" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="284" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="287" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box-accent" x="301" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="320" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="323" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="337" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="356" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="359" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="373" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="392" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="395" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="409" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="428" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="431" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="445" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="464" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="467" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="481" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="500" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-box-accent" x="503" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="517" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="536" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="539" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="553" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="572" y="40" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="575" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="589" y="46" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="32" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="35" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="49" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="68" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="71" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="85" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="104" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="107" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="121" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="140" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="143" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="157" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="176" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="179" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="193" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="212" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="215" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box-accent" x="229" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="248" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="251" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="265" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="284" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="287" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="301" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="320" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="323" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="337" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="356" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="359" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="373" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="392" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="395" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="409" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="428" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="431" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="445" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="464" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="467" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="481" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="500" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="503" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="517" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="536" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-box-accent" x="539" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="553" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="572" y="74" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="575" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="589" y="80" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="32" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="35" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="49" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="68" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="71" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="85" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="104" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="107" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="121" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="140" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="143" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="157" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="176" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="179" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="193" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="212" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="215" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="229" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="248" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="251" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box-accent" x="265" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="284" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="287" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="301" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="320" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="323" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="337" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="356" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="359" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="373" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="392" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="395" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="409" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="428" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="431" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="445" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="464" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="467" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="481" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="500" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="503" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="517" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="536" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="539" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="553" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="572" y="108" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="575" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="589" y="114" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="32" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="35" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="49" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="68" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-box-accent" x="71" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="85" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="104" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="107" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="121" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="140" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="143" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="157" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="176" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="179" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="193" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="212" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="215" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="229" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="248" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="251" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="265" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="284" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="287" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="301" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="320" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="323" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="337" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="356" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="359" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="373" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="392" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="395" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="409" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="428" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="431" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="445" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="464" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="467" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box-accent" x="481" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="500" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="503" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="517" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="536" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="539" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="553" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-box" x="572" y="142" width="32" height="26" rx="3"/>
+            <rect class="d-band" x="575" y="148" width="12" height="14" rx="2"/>
+            <rect class="d-band" x="589" y="148" width="12" height="14" rx="2"/>
+            <text class="d-label" x="320" y="200" text-anchor="middle">one token is routed to K = 8 experts, usually on different GPUs</text>
+            <text class="d-label d-strong" x="320" y="222" text-anchor="middle">on average, each expert receives t<tspan dy="3" font-size="10">exp</tspan><tspan dy="-3"> = (K/N)·t = t/16 tokens,</tspan></text>
+            <text class="d-label" x="320" y="240" text-anchor="middle">so each GPU processes about 2·t<tspan dy="3" font-size="10">exp</tspan><tspan dy="-3"> tokens</tspan></text>
+          </svg>
+          <figcaption id="fig-gpus-cap">The setup of the worked example: \(N = 128\) experts spread over 64 GPUs, with each token sent to \(K = 8\) of them.</figcaption>
+        </figure>
+        <p>How much compute is there in a forward pass? For each expert, we multiply \(t_{\text{exp}}\) tokens of dimension \(d\) with a \(d \times m\) matrix, and then the result with an \(m \times d\) matrix. Each of these matrix multiplications takes \(2\, t_{\text{exp}}\, d\, m\) FLOPs (one multiplication and one addition per term), so for the two experts on a GPU:</p>
+        \[ C_{\text{GPU}} = 2 \cdot 2 \cdot 2\, t_{\text{exp}}\, d\, m = 8\, t_{\text{exp}}\, d\, m \]
+        <p>How much data do we move in a forward pass? In FP4, each number takes 0.5 bytes. For each expert we need to:</p>
+        <ul>
+          <li>read its two projection matrices: \(2\, d\, m \times 0.5 = d\, m\) bytes</li>
+          <li>read the input tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
+          <li>write the intermediate tokens and read them back: \(2 \times t_{\text{exp}}\, m \times 0.5 = t_{\text{exp}}\, m\) bytes</li>
+          <li>write the output tokens: \(t_{\text{exp}}\, d \times 0.5\) bytes</li>
+        </ul>
+        <p>So for the two experts on a GPU:</p>
+        \[ M_{\text{GPU}} = 2\,\big(d\, m + t_{\text{exp}}\,(d + m)\big) \]
+        <p>The arithmetic intensity is then</p>
+        \[ I = \frac{C_{\text{GPU}}}{M_{\text{GPU}}} = \frac{4\, t_{\text{exp}}\, d\, m}{d\, m + t_{\text{exp}}\,(d + m)}. \]
+        <p>If this is bigger than 1250 we are compute-bound, which rearranges to \(t_{\text{exp}} \gtrsim 434\), or, in terms of the total number of tokens, \(t = \frac{N}{K}\, t_{\text{exp}} \gtrsim 6{,}900\). So the GPUs need to process around 7k tokens per forward pass to reach the compute-bound regime, whereas in low-latency serving, a forward pass usually holds only a few hundred tokens.</p>
+        <p class="aside">The paper counts both matrices in the memory but only one of the two matrix multiplications in the compute (\(2\, t_{\text{exp}}\, d\, m\) FLOPs per expert), which gives \(t_{\text{exp}} \gtrsim 1418\) and \(t \gtrsim 22.7\)k instead. Either way, the conclusion is the same: far more tokens than a low-latency forward pass usually has.</p>
+        <figure class="diagram" aria-labelledby="fig-roof-cap">
+          <svg viewBox="0 0 640 300" role="img" aria-label="Log-log roofline plot for the worked example on a GB200 GPU. Attainable throughput rises with arithmetic intensity along a slope set by the 8 TB/s memory bandwidth, until the ridge at 1250 FLOPs per byte, after which it is flat at the 10 PFLOPs/s peak. Points for 16, 256 and 1024 tokens per forward pass lie on the slope, in the memory-bound region; about 6.9 thousand tokens reach the ridge, and 32768 tokens are compute-bound.">
+            <defs><marker id="arrow-roof" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <rect class="d-band" x="70" y="52" width="418.1" height="193"/>
+            <line class="d-grid" x1="70" y1="245.0" x2="610" y2="245.0"/>
+            <text class="d-label" x="62" y="249" text-anchor="end">0.01</text>
+            <line class="d-grid" x1="70" y1="189.9" x2="610" y2="189.9"/>
+            <text class="d-label" x="62" y="193.857" text-anchor="end">0.1</text>
+            <line class="d-grid" x1="70" y1="134.7" x2="610" y2="134.7"/>
+            <text class="d-label" x="62" y="138.714" text-anchor="end">1</text>
+            <line class="d-grid" x1="70" y1="79.6" x2="610" y2="79.6"/>
+            <text class="d-label" x="62" y="83.5714" text-anchor="end">10</text>
+            <line class="d-axis" x1="70.0" y1="245" x2="70.0" y2="249"/>
+            <text class="d-label" x="70" y="263" text-anchor="middle">1</text>
+            <line class="d-axis" x1="205.0" y1="245" x2="205.0" y2="249"/>
+            <text class="d-label" x="205" y="263" text-anchor="middle">10</text>
+            <line class="d-axis" x1="340.0" y1="245" x2="340.0" y2="249"/>
+            <text class="d-label" x="340" y="263" text-anchor="middle">100</text>
+            <line class="d-axis" x1="475.0" y1="245" x2="475.0" y2="249"/>
+            <text class="d-label" x="475" y="263" text-anchor="middle">1k</text>
+            <line class="d-axis" x1="610.0" y1="245" x2="610.0" y2="249"/>
+            <text class="d-label" x="610" y="263" text-anchor="middle">10k</text>
+            <line class="d-axis" x1="70" y1="52" x2="70" y2="245"/>
+            <line class="d-axis" x1="70" y1="245" x2="610" y2="245"/>
+            <text class="d-label" x="340" y="285" text-anchor="middle">arithmetic intensity I (FLOPs per byte moved)</text>
+            <text class="d-label" transform="translate(18 148.5) rotate(-90)" text-anchor="middle">PFLOPs/s per GPU</text>
+            <path class="d-line-accent" d="M83.1 245.0 L488.1 79.6 L610 79.6"/>
+            <line class="d-stroke-muted d-dashed" x1="488.1" y1="52" x2="488.1" y2="245"/>
+            <text class="d-label d-strong" x="494.083" y="235">ridge: X/BW = 1250</text>
+            <text class="d-label d-strong" x="279.041" y="40" text-anchor="middle">memory-bound</text>
+            <text class="d-label d-strong" x="549.041" y="40" text-anchor="middle">compute-bound</text>
+            <text class="d-label d-accent" x="269.411" y="138.891" text-anchor="middle">slope = bandwidth</text>
+            <text class="d-label d-accent" x="269.411" y="154.891" text-anchor="middle">(8 TB/s)</text>
+            <text class="d-label d-accent" x="610" y="99.5714" text-anchor="end">peak = 10 PFLOPs/s</text>
+            <circle cx="151.2" cy="217.2" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 16 tokens: I ≈ 4 FLOPs/byte, 0.03 PFLOPs/s</title></circle>
+            <text class="d-label" x="160.226" y="233.166" text-anchor="start">t = 16</text>
+            <circle cx="313.0" cy="151.1" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 256 tokens: I ≈ 63 FLOPs/byte, 0.50 PFLOPs/s</title></circle>
+            <text class="d-label" x="322.001" y="167.087" text-anchor="start">t = 256</text>
+            <circle cx="391.8" cy="118.9" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 1,024 tokens: I ≈ 242 FLOPs/byte, 1.94 PFLOPs/s</title></circle>
+            <text class="d-label" x="400.846" y="134.881" text-anchor="start">t = 1,024</text>
+            <circle cx="488.1" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 6,944 tokens: I ≈ 1250 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
+            <text class="d-label" x="478.095" y="69.5714" text-anchor="end">t ≈ 6.9k</text>
+            <circle cx="537.2" cy="79.6" r="5" style="fill: var(--surface); stroke: var(--text); stroke-width: 2"><title>t = 32,768 tokens: I ≈ 2891 FLOPs/byte, 10.00 PFLOPs/s</title></circle>
+            <text class="d-label" x="541.247" y="67.5714" text-anchor="start">t = 32,768</text>
+            <text class="d-label d-strong" x="323.001" y="193.087" text-anchor="start">low-latency serving:</text>
+            <text class="d-label" x="323.001" y="209.087" text-anchor="start">a few hundred tokens</text>
+          </svg>
+          <figcaption id="fig-roof-cap">Roofline for one MoE layer of the example. Each point is a number of tokens \(t\) per forward pass. Below about 7k tokens, the GPU waits for memory and runs far below its peak.</figcaption>
+        </figure>
+
+        <h2>Design principles for a hardware-aware MoE</h2>
+        <p>Taking this roofline model into account, the authors suggest a few design principles for hardware-software co-design of MoE transformers:</p>
+        <ol>
+          <li><strong>Decrease the data movement</strong> \(M_{\text{GPU}} \propto d\, m + t_{\text{exp}}\,(d + m)\). Why? As we saw earlier, you need a lot of tokens to reach the compute-bound regime, so in low-latency serving scenarios (which is usually the case, as platforms try to answer quickly to keep users on their platform), inference is dominated by the cost of moving data, because the number of tokens per forward pass is usually far below the threshold (around 7k tokens in the example above). This cost depends on the hidden dimensions \(d\) and \(m\) we choose for our model. This also motivates why accuracy per parameter is an important metric to look at.</li>
+          <li><strong>Decrease the communication.</strong> If the MoE deployment is distributed (i.e. experts are on different GPUs), it is also important to minimize the data sent all-to-all between GPUs: each token is dispatched to the GPUs holding its \(K\) experts, and at the end of expert processing, the results are sent back and combined. The reason is the same as before: we don’t want this communication to take longer than the actual compute time of the experts, even in the compute-bound (high-throughput) regime. This volume is proportional to
+            \[ M_{\text{comm}} \propto \frac{t \cdot K \cdot d}{\#\text{GPUs}}. \]
+            Consequently, communication overhead can be reduced by reducing the routed hidden dimension \(d\) or the number of active experts \(K\) (when you can’t increase the number of GPUs :) ). Note that \(m\) does not appear here, as tokens travel between GPUs in dimension \(d\).</li>
+          <li><strong>Keep \(K \cdot m\) fixed</strong>, to preserve model quality. The authors argue that classical results (<a class="cite" href="#ref-barron1993">Barron, 1993</a>) show that one-hidden-layer networks with \(u\) nonlinear units achieve a mean-squared error of \(O(1/u)\), independent of the input dimension \(d\). Since each token goes through \(K\) active experts, and each expert projects the token to hidden dimension \(m\) and applies a nonlinear activation on each dimension, this gives \(u = K \cdot m\).</li>
+          <li><strong>Don’t reduce \(d\) too much.</strong> Each task needs features of a certain effective rank, and if \(d\) goes below it, model quality collapses.</li>
+          <li><strong>Scale both \(N\) and \(K\).</strong> Lastly, scaling both the number of experts \(N\) and the number of active experts per token \(K\) can enhance model quality, because the MoE architecture benefits from combinatorial sparsity: there are \(\binom{N}{K}\) possible expert combinations per token, so scaling both \(N\) and \(K\) by a factor \(\alpha\) increases the number of combinations exponentially:
+            \[ \binom{\alpha N}{\alpha K} \ge \binom{N}{K}^{\alpha}. \]</li>
+        </ol>
+
+        <h2>LatentMoE: shrink the hidden dimension, spend the savings on experts</h2>
+        <p>To improve inference speed, principles 1 and 2 say to reduce both memory traffic and communication costs. Memory traffic scales with \(d\) and \(m\), while communication scales with \(K\) and \(d\). However, principle 3 cautions against reducing either \(K\) or \(m\), as doing so would likely degrade model quality.</p>
+        <p>Thus, they choose to reduce \(d\): each token is first down-projected from \(d\) to a smaller latent dimension \(\ell\), sent to its experts and processed there in dimension \(\ell\), and then up-projected back to \(d\) after the MoE block. The router still sees the full token in dimension \(d\), as it is not part of the bottleneck. Following principle 4, they warn against reducing \(d\) too much, to prevent quality collapse, and suggest a compression ratio \(\alpha = d/\ell \le 4\). They experimentally validate that reducing \(d\) (while increasing the number of experts \(N\) by \(\alpha\), to keep the total number of parameters the same) mostly preserves accuracy, measured through validation loss curves and benchmarks, while using fewer FLOPs per token. They do this on a model with 16B total and 2B active parameters (with hyperparameters from DeepSeek-V2-Lite), and on a larger model with 95B total and 8B active parameters. Note that the paper doesn’t time this variant directly: the expected speed-up comes from the analysis above.</p>
+        <figure class="diagram" aria-labelledby="fig-arch-cap">
+          <svg viewBox="0 0 640 298" role="img" aria-label="Two pipelines. Standard MoE: a token of dimension d is sent all-to-all in dimension d to N experts, K of them active, each with d by m weights, and returned in dimension d. LatentMoE: the token is first down-projected from d to a smaller l, sent and returned in dimension l, processed by alpha times N experts with alpha times K active, each with l by m weights, and up-projected back to d. The router still uses the full d. FLOPs, parameters and communication stay the same, with alpha times more experts.">
+            <defs><marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <text class="d-title" x="10" y="26">Standard MoE</text>
+            <rect class="d-box" x="15" y="40" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="53" y="64" text-anchor="middle">token</text>
+            <text class="d-label" x="53" y="82" text-anchor="middle">dim d</text>
+            <rect class="d-box" x="193" y="40" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="231" y="64" text-anchor="middle">all-to-all</text>
+            <text class="d-label" x="231" y="82" text-anchor="middle">send d</text>
+            <rect class="d-box" x="282" y="40" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="320" y="64" text-anchor="middle">N experts</text>
+            <text class="d-label" x="320" y="82" text-anchor="middle">K active</text>
+            <rect class="d-box" x="371" y="40" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="409" y="64" text-anchor="middle">all-to-all</text>
+            <text class="d-label" x="409" y="82" text-anchor="middle">return d</text>
+            <rect class="d-box" x="549" y="40" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="587" y="64" text-anchor="middle">output</text>
+            <text class="d-label" x="587" y="82" text-anchor="middle">dim d</text>
+            <line class="d-stroke-muted" x1="93" y1="68" x2="190" y2="68" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="271" y1="68" x2="279" y2="68" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="360" y1="68" x2="368" y2="68" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="449" y1="68" x2="546" y2="68" marker-end="url(#arrow-arch)"/>
+            <text class="d-title" x="10" y="152">LatentMoE (α = d/<tspan class="d-ell">ℓ</tspan>)</text>
+            <rect class="d-box" x="15" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="53" y="190" text-anchor="middle">token</text>
+            <text class="d-label" x="53" y="208" text-anchor="middle">dim d</text>
+            <rect class="d-box-accent" x="104" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-accent d-strong" x="142" y="190" text-anchor="middle">down-proj.</text>
+            <text class="d-label" x="142" y="208" text-anchor="middle">d → <tspan class="d-ell">ℓ</tspan></text>
+            <rect class="d-box-accent" x="193" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-accent d-strong" x="231" y="190" text-anchor="middle">all-to-all</text>
+            <text class="d-label" x="231" y="208" text-anchor="middle">send <tspan class="d-ell">ℓ</tspan></text>
+            <rect class="d-box-accent" x="282" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-accent d-strong" x="320" y="190" text-anchor="middle">αN experts</text>
+            <text class="d-label" x="320" y="208" text-anchor="middle">αK active</text>
+            <rect class="d-box-accent" x="371" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-accent d-strong" x="409" y="190" text-anchor="middle">all-to-all</text>
+            <text class="d-label" x="409" y="208" text-anchor="middle">return <tspan class="d-ell">ℓ</tspan></text>
+            <rect class="d-box-accent" x="460" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-accent d-strong" x="498" y="190" text-anchor="middle">up-proj.</text>
+            <text class="d-label" x="498" y="208" text-anchor="middle"><tspan class="d-ell">ℓ</tspan> → d</text>
+            <rect class="d-box" x="549" y="166" width="76" height="56" rx="6"/>
+            <text class="d-label d-strong" x="587" y="190" text-anchor="middle">output</text>
+            <text class="d-label" x="587" y="208" text-anchor="middle">dim d</text>
+            <line class="d-stroke-muted" x1="93" y1="194" x2="101" y2="194" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="182" y1="194" x2="190" y2="194" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="271" y1="194" x2="279" y2="194" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="360" y1="194" x2="368" y2="194" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="449" y1="194" x2="457" y2="194" marker-end="url(#arrow-arch)"/>
+            <line class="d-stroke-muted" x1="538" y1="194" x2="546" y2="194" marker-end="url(#arrow-arch)"/>
+            <text class="d-label" x="320" y="252" text-anchor="middle">router still uses the full d</text>
+            <text class="d-label d-strong" x="320" y="272" text-anchor="middle">same FLOPs per token, parameters and communication as standard MoE,</text>
+            <text class="d-label d-strong" x="320" y="290" text-anchor="middle">but α times more experts, and α times more of them active</text>
+          </svg>
+          <figcaption id="fig-arch-cap">Standard MoE vs. LatentMoE, in its accuracy-oriented version. Highlighted: what changes. Adapted from Figure 1 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
+        </figure>
+        <p>If, however, we want to keep the cost the same but increase model accuracy, they suggest to simultaneously reduce \(d\) by a factor \(\alpha\) and increase both \(K\) and \(N\) by a factor \(\alpha\) (principle 5). Since every expert now works in dimension \(\ell = d/\alpha\), but there are \(\alpha\) times more of them, the FLOPs per token \((\propto K \ell m)\), the total parameters \((\propto N \ell m)\) and the communication \((\propto t K \ell)\) all stay the same as in the original model. They validate this on the same models: on the 95B model, for example, it improves MMLU-Pro from 29.3 to 34.9 and MMLU from 59.0 to 62.2, with the same number of active and total parameters. Measured on two H100 GPUs with vLLM, its throughput is close to that of a standard MoE: between about 12% slower and 4% faster, depending on the number of concurrent requests.</p>
+        <figure class="diagram" aria-labelledby="fig-bench-cap">
+          <svg viewBox="0 0 640 250" role="img" aria-label="Grouped bar chart of benchmark scores for the 95B-total, 8B-active model after 300B training tokens. Standard MoE versus LatentMoE at the same cost: MMLU-Pro 29.3 versus 34.9, MMLU 59.0 versus 62.2, Code 40.3 versus 41.5, Math 64.4 versus 64.9, Commonsense 74.3 versus 75.2.">
+            <rect class="d-bar-base" x="300" y="6" width="12" height="12" rx="2"/>
+            <text class="d-label" x="318" y="17">standard MoE</text>
+            <rect class="d-bar-accent" x="420" y="6" width="12" height="12" rx="2"/>
+            <text class="d-label" x="438" y="17">LatentMoE (same cost)</text>
+            <line class="d-axis" x1="56" y1="228.0" x2="626" y2="228.0"/>
+            <text class="d-label" x="48" y="232" text-anchor="end">0</text>
+            <line class="d-grid" x1="56" y1="181.0" x2="626" y2="181.0"/>
+            <text class="d-label" x="48" y="185" text-anchor="end">20</text>
+            <line class="d-grid" x1="56" y1="134.0" x2="626" y2="134.0"/>
+            <text class="d-label" x="48" y="138" text-anchor="end">40</text>
+            <line class="d-grid" x1="56" y1="87.0" x2="626" y2="87.0"/>
+            <text class="d-label" x="48" y="91" text-anchor="end">60</text>
+            <line class="d-grid" x1="56" y1="40.0" x2="626" y2="40.0"/>
+            <text class="d-label" x="48" y="44" text-anchor="end">80</text>
+            <text class="d-label" transform="translate(16 134.0) rotate(-90)" text-anchor="middle">score (%)</text>
+            <path class="d-bar-base" d="M76.0 228 V163.2 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>MMLU-Pro, standard MoE: 29.26</title></path>
+            <path class="d-bar-accent" d="M114.0 228 V150.0 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>MMLU-Pro, LatentMoE: 34.91</title></path>
+            <text class="d-label d-strong" x="113" y="137.962" text-anchor="middle">+5.6</text>
+            <text class="d-label" x="113" y="246" text-anchor="middle">MMLU-Pro</text>
+            <path class="d-bar-base" d="M190.0 228 V93.5 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>MMLU, standard MoE: 58.95</title></path>
+            <path class="d-bar-accent" d="M228.0 228 V85.8 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>MMLU, LatentMoE: 62.23</title></path>
+            <text class="d-label d-strong" x="227" y="73.7595" text-anchor="middle">+3.3</text>
+            <text class="d-label" x="227" y="246" text-anchor="middle">MMLU</text>
+            <path class="d-bar-base" d="M304.0 228 V137.2 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>Code, standard MoE: 40.33</title></path>
+            <path class="d-bar-accent" d="M342.0 228 V134.5 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>Code, LatentMoE: 41.50</title></path>
+            <text class="d-label d-strong" x="341" y="122.475" text-anchor="middle">+1.2</text>
+            <text class="d-label" x="341" y="246" text-anchor="middle">Code</text>
+            <path class="d-bar-base" d="M418.0 228 V80.7 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>Math, standard MoE: 64.39</title></path>
+            <path class="d-bar-accent" d="M456.0 228 V79.5 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>Math, LatentMoE: 64.88</title></path>
+            <text class="d-label d-strong" x="455" y="67.532" text-anchor="middle">+0.5</text>
+            <text class="d-label" x="455" y="246" text-anchor="middle">Math</text>
+            <path class="d-bar-base" d="M532.0 228 V57.3 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>Commonsense, standard MoE: 74.32</title></path>
+            <path class="d-bar-accent" d="M570.0 228 V55.3 q0 -4 4 -4 h28 q4 0 4 4 V228 z"><title>Commonsense, LatentMoE: 75.18</title></path>
+            <text class="d-label d-strong" x="569" y="43.327" text-anchor="middle">+0.9</text>
+            <text class="d-label" x="569" y="246" text-anchor="middle">Commonsense</text>
+          </svg>
+          <figcaption id="fig-bench-cap">Benchmark scores of the 95B-total, 8B-active model after 300B training tokens, with the same number of active and total parameters. Redrawn from Table 3 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
+        </figure>
+        <figure class="diagram" aria-labelledby="fig-tput-cap">
+          <svg viewBox="0 0 640 268" role="img" aria-label="Line chart of measured throughput in tokens per second per GPU versus number of concurrent requests (1, 4, 16, 64, 128) on two H100 GPUs with vLLM. Standard MoE: 207, 510, 1205, 1549, 1726. LatentMoE: 182, 529, 1131, 1570, 1626. The two lines nearly overlap.">
+            <line class="d-axis" x1="70" y1="214.0" x2="530" y2="214.0"/>
+            <text class="d-label" x="62" y="218" text-anchor="end">0</text>
+            <line class="d-grid" x1="70" y1="168.0" x2="530" y2="168.0"/>
+            <text class="d-label" x="62" y="172" text-anchor="end">500</text>
+            <line class="d-grid" x1="70" y1="122.0" x2="530" y2="122.0"/>
+            <text class="d-label" x="62" y="126" text-anchor="end">1,000</text>
+            <line class="d-grid" x1="70" y1="76.0" x2="530" y2="76.0"/>
+            <text class="d-label" x="62" y="80" text-anchor="end">1,500</text>
+            <line class="d-grid" x1="70" y1="30.0" x2="530" y2="30.0"/>
+            <text class="d-label" x="62" y="34" text-anchor="end">2,000</text>
+            <text class="d-label" x="70" y="232" text-anchor="middle">1</text>
+            <text class="d-label" x="185" y="232" text-anchor="middle">4</text>
+            <text class="d-label" x="300" y="232" text-anchor="middle">16</text>
+            <text class="d-label" x="415" y="232" text-anchor="middle">64</text>
+            <text class="d-label" x="530" y="232" text-anchor="middle">128</text>
+            <text class="d-label" x="300" y="254" text-anchor="middle">concurrent requests</text>
+            <text class="d-label" transform="translate(16 122.0) rotate(-90)" text-anchor="middle">tokens/s per GPU</text>
+            <polyline class="d-line-base" points="70.0,195.0 185.0,167.1 300.0,103.2 415.0,71.5 530.0,55.2"/>
+            <circle cx="70.0" cy="195.0" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 1 concurrent: 206.6 tokens/s/GPU</title></circle>
+            <circle cx="185.0" cy="167.1" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 4 concurrent: 509.8 tokens/s/GPU</title></circle>
+            <circle cx="300.0" cy="103.2" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 16 concurrent: 1,204.6 tokens/s/GPU</title></circle>
+            <circle cx="415.0" cy="71.5" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 64 concurrent: 1,549.3 tokens/s/GPU</title></circle>
+            <circle cx="530.0" cy="55.2" r="4.5" style="fill: var(--text-muted); stroke: var(--bg); stroke-width: 2"><title>standard MoE, 128 concurrent: 1,725.9 tokens/s/GPU</title></circle>
+            <polyline class="d-line-accent" points="70.0,197.3 185.0,165.4 300.0,110.0 415.0,69.6 530.0,64.4"/>
+            <circle cx="70.0" cy="197.3" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 1 concurrent: 181.6 tokens/s/GPU</title></circle>
+            <circle cx="185.0" cy="165.4" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 4 concurrent: 528.5 tokens/s/GPU</title></circle>
+            <circle cx="300.0" cy="110.0" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 16 concurrent: 1,130.8 tokens/s/GPU</title></circle>
+            <circle cx="415.0" cy="69.6" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 64 concurrent: 1,569.6 tokens/s/GPU</title></circle>
+            <circle cx="530.0" cy="64.4" r="4.5" style="fill: var(--accent); stroke: var(--bg); stroke-width: 2"><title>LatentMoE, 128 concurrent: 1,625.8 tokens/s/GPU</title></circle>
+            <text class="d-label d-strong" x="540" y="53.2172">standard MoE</text>
+            <text class="d-label d-strong" x="540" y="78.4264">LatentMoE</text>
+          </svg>
+          <figcaption id="fig-tput-cap">Measured serving throughput of the 73B hybrid model on two H100 GPUs (vLLM, FP8): LatentMoE is about as fast as a standard MoE. Redrawn from Table 5 of <a class="cite" href="#ref-elango2026">Elango et al. (2026)</a>.</figcaption>
+        </figure>
+
+        <h2>Conclusion</h2>
+        <p>While this post dives into the technical details of the LatentMoE paper, I believe it is just one of many examples of recent changes to the standard transformer that also take into account how the model will be deployed, on hardware where compute and memory bandwidth are fixed. And more broadly, throughput, latency and accuracy form a trade-off that needs to be balanced in such systems, depending on what their end purpose is.</p>
+
+        <h3>Note</h3>
+        <p>This post is largely based on “LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts” (<a class="cite" href="#ref-elango2026">Elango et al., 2026</a>). The diagrams were generated with Claude Code, and the results plots are redrawn from the paper’s tables (CC BY 4.0).</p>
+
+        <details class="refs" id="references">
+          <summary><h2>References</h2></summary>
+        <ul class="references">
+          <li id="ref-barron1993">Barron, A. R. (1993). Universal approximation bounds for superpositions of a sigmoidal function. <em>IEEE Transactions on Information Theory</em>, 39(3), 930–945.</li>
+          <li id="ref-dao2022">Dao, T., Fu, D. Y., Ermon, S., Rudra, A., and Ré, C. (2022). FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness. <em>NeurIPS</em>, 35, 16344–16359.</li>
+          <li id="ref-elango2026">Elango, V., Bhatia, N., Waleffe, R., et al. (2026). LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts. <em><a href="https://arxiv.org/abs/2601.18089" target="_blank" rel="noopener">arXiv:2601.18089</a></em>.</li>
+          <li id="ref-frantar2023gptq">Frantar, E., Ashkboos, S., Hoefler, T., and Alistarh, D. (2023). GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers. <em>ICLR</em>.</li>
+          <li id="ref-frantar2023sparsegpt">Frantar, E., and Alistarh, D. (2023). SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot. <em>ICML</em>.</li>
+          <li id="ref-kwon2023">Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J. E., Zhang, H., and Stoica, I. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. <em>SOSP</em>.</li>
+          <li id="ref-leviathan2023">Leviathan, Y., Kalman, M., and Matias, Y. (2023). Fast Inference from Transformers via Speculative Decoding. <em>ICML</em>.</li>
+          <li id="ref-shazeer2017">Shazeer, N., Mirhoseini, A., Maziarz, K., Davis, A., Le, Q., Hinton, G., and Dean, J. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer. <em>ICLR</em>.</li>
+          <li id="ref-williams2009">Williams, S., Waterman, A., and Patterson, D. (2009). Roofline: An Insightful Visual Performance Model for Multicore Architectures. <em>Communications of the ACM</em>, 52(4), 65–76.</li>
+          <li id="ref-yu2022">Yu, G.-I., Jeong, J. S., Kim, G.-W., Kim, S., and Chun, B.-G. (2022). Orca: A Distributed Serving System for Transformer-Based Generative Models. <em>OSDI</em>.</li>
+          <li id="ref-zhong2024">Zhong, Y., Liu, S., Chen, J., Hu, J., Zhu, Y., Liu, X., Jin, X., and Zhang, H. (2024). DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving. <em>OSDI</em>.</li>
+        </ul>
+        </details>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>© 2026 Ioana Popescu</p>
+    </div>
+  </footer>
+  <script src="../site.js"></script>
+  <script>
+    // Nudge definition bubbles so they never run off the screen edge.
+    document.querySelectorAll('.term').forEach(function (t) {
+      function place() {
+        var tip = t.querySelector('.term-tip');
+        tip.style.setProperty('--shift', '0px');
+        var r = tip.getBoundingClientRect(), pad = 12, shift = 0;
+        if (r.left < pad) shift = pad - r.left;
+        else if (r.right > window.innerWidth - pad) shift = window.innerWidth - pad - r.right;
+        tip.style.setProperty('--shift', shift + 'px');
+      }
+      t.addEventListener('mouseenter', place);
+      t.addEventListener('focus', place);
+    });
+  </script>
+</body>
+</html>

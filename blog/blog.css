@@ -227,3 +227,36 @@
   opacity: 1; visibility: visible; transform: translateX(calc(-50% + var(--shift))) translateY(0);
 }
 @media (prefers-reduced-motion: reduce) { .post-body .term-tip { transition: none; } }
+
+/* Side remark / footnote-style paragraph */
+.post-body .aside {
+  font-size: 0.85rem; line-height: 1.6; color: var(--text-muted);
+  border-left: 3px solid color-mix(in srgb, var(--accent) 45%, var(--border)); padding-left: 0.9rem;
+}
+
+/* Cards with Context / Proposed fix / diagram (inference post) */
+.method-grid--steps .method-body { padding: 0 0.9rem 0.95rem; }
+.method-grid--steps .method-body > * + * { margin-top: 0.7rem; }
+.mc-part {
+  padding: 0.6rem 0.85rem; border-radius: 6px;
+  border-left: 3px solid var(--border);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.mc-part > p + p { margin-top: 0.5rem; }
+.mc-fix {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.mc-label {
+  display: block; margin-bottom: 0.15rem;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.mc-fix .mc-label { color: var(--accent); }
+.post-body .method-body figure.diagram { margin: 0.7rem 0 0; background: var(--bg); padding: 0.8rem 0.8rem 0.6rem; }
+.diagram .d-bar-base { fill: color-mix(in srgb, var(--text-muted) 40%, var(--surface)); }
+.diagram .d-bar-accent { fill: var(--accent); }
+.diagram .d-line-base { fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linejoin: round; }
+.diagram .d-line-accent { stroke-linejoin: round; }
+.diagram svg :is(path, circle):has(> title) { cursor: default; }
+.diagram .d-ell { font-family: KaTeX_Math, 'Times New Roman', serif; font-style: italic; }
