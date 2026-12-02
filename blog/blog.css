@@ -258,3 +258,7 @@
 .diagram .d-line-accent { stroke-linejoin: round; }
 .diagram svg :is(path, circle):has(> title) { cursor: default; }
 .diagram .d-ell { font-family: KaTeX_Math, 'Times New Roman', serif; font-style: italic; }
+
+/* KaTeX renders at 1.21em by default, which looks oversized next to DM Sans */
+.post-body .katex { font-size: 1.02em; }
+.post-body .katex-display > .katex { font-size: 1.1em; }
