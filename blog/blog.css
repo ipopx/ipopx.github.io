@@ -237,6 +237,9 @@
 }
 
 /* Cards with Context / Proposed fix / diagram (inference post) */
+/* Full-width cards, stacked one below the other */
+.method-grid--stack { grid-template-columns: 1fr; }
+
 .method-grid--steps .method-body { padding: 0 0.9rem 0.95rem; }
 .method-grid--steps .method-body > * + * { margin-top: 0.7rem; }
 .mc-part {
