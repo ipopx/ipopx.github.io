@@ -65,47 +65,35 @@
         <p>Understanding how human cells respond to different treatments is an important step towards discovering and developing effective therapies. One way to study these responses is by examining the change in gene activity. By observing which genes become more or less active, we can gain insights into a treatment's effects and assess whether they are beneficial or potentially harmful.</p>
         <p>This is the goal of perturbation analysis in <span class="term" tabindex="0" aria-describedby="tip-transcriptomics">transcriptomics<span class="term-tip" role="tooltip" id="tip-transcriptomics"><strong>Transcriptomics:</strong> The study of RNA molecules in a cell or tissue, whose levels and composition change over time, to identify which genes are active and measure their level of activity.</span></span>: understanding how interventions, such as drugs or other treatments, influence gene activity and affect cells.</p>
         <figure class="diagram" aria-labelledby="fig-perturb-cap">
-          <svg viewBox="0 0 640 236" role="img" aria-label="A toy example of a perturbation. Eight genes, A to H, each shown as a square whose colour intensity reflects how active the gene is. Two interventions target genes B and C. Afterwards B is strongly up and C strongly down, but genes A and E also go up and gene H goes down, because the effect spreads through the cell. Genes D, F and G are unchanged.">
-            <text class="d-label" x="154" y="16" text-anchor="middle">A</text>
-            <text class="d-label" x="214" y="16" text-anchor="middle">B</text>
-            <text class="d-label" x="274" y="16" text-anchor="middle">C</text>
-            <text class="d-label" x="334" y="16" text-anchor="middle">D</text>
-            <text class="d-label" x="394" y="16" text-anchor="middle">E</text>
-            <text class="d-label" x="454" y="16" text-anchor="middle">F</text>
-            <text class="d-label" x="514" y="16" text-anchor="middle">G</text>
-            <text class="d-label" x="574" y="16" text-anchor="middle">H</text>
+          <svg viewBox="0 0 640 236" role="img" aria-label="A perturbation example with five genes, each shown as a square whose colour intensity reflects how active the gene is. Two interventions target genes 2 and 3. Afterwards gene 2 is strongly up and gene 3 strongly down, but gene 1 and gene 5 also go up, while gene 4 is unchanged.">
+            <text class="d-label" x="172" y="16" text-anchor="middle">gene 1</text>
+            <text class="d-label" x="264" y="16" text-anchor="middle">gene 2</text>
+            <text class="d-label" x="356" y="16" text-anchor="middle">gene 3</text>
+            <text class="d-label" x="448" y="16" text-anchor="middle">gene 4</text>
+            <text class="d-label" x="540" y="16" text-anchor="middle">gene 5</text>
             <text class="d-title" x="10" y="51">Before</text>
-            <rect class="d-lvl2" x="130" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl0" x="190" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl3" x="250" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl1" x="310" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl0" x="370" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl2" x="430" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl1" x="490" y="26" width="48" height="40" rx="5"/>
-            <rect class="d-lvl3" x="550" y="26" width="48" height="40" rx="5"/>
+            <rect class="d-lvl2" x="140" y="26" width="64" height="40" rx="5"/>
+            <rect class="d-lvl0" x="232" y="26" width="64" height="40" rx="5"/>
+            <rect class="d-lvl3" x="324" y="26" width="64" height="40" rx="5"/>
+            <rect class="d-lvl1" x="416" y="26" width="64" height="40" rx="5"/>
+            <rect class="d-lvl0" x="508" y="26" width="64" height="40" rx="5"/>
             <text class="d-label" x="10" y="109">Intervention</text>
-            <line class="d-grid" x1="154" y1="76" x2="154" y2="122"/>
-            <path class="d-accent" d="M218 82 L207 101 L214 101 L210 118 L222 96 L215 96 Z"/>
-            <path class="d-accent" d="M278 82 L267 101 L274 101 L270 118 L282 96 L275 96 Z"/>
-            <line class="d-grid" x1="334" y1="76" x2="334" y2="122"/>
-            <line class="d-grid" x1="394" y1="76" x2="394" y2="122"/>
-            <line class="d-grid" x1="454" y1="76" x2="454" y2="122"/>
-            <line class="d-grid" x1="514" y1="76" x2="514" y2="122"/>
-            <line class="d-grid" x1="574" y1="76" x2="574" y2="122"/>
+            <line class="d-grid" x1="172" y1="76" x2="172" y2="122"/>
+            <path class="d-accent" d="M268 82 L257 101 L264 101 L260 118 L272 96 L265 96 Z"/>
+            <path class="d-accent" d="M360 82 L349 101 L356 101 L352 118 L364 96 L357 96 Z"/>
+            <line class="d-grid" x1="448" y1="76" x2="448" y2="122"/>
+            <line class="d-grid" x1="540" y1="76" x2="540" y2="122"/>
             <text class="d-title" x="10" y="157">After</text>
-            <rect class="d-lvl3" x="130" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl2" x="190" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl0" x="250" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl1" x="310" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl1" x="370" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl2" x="430" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl1" x="490" y="132" width="48" height="40" rx="5"/>
-            <rect class="d-lvl2" x="550" y="132" width="48" height="40" rx="5"/>
-            <text class="d-up" x="154" y="196" text-anchor="middle">+</text>
-            <text class="d-up" x="214" y="196" text-anchor="middle">++</text>
-            <text class="d-down" x="274" y="196" text-anchor="middle">−−</text>
-            <text class="d-up" x="394" y="196" text-anchor="middle">+</text>
-            <text class="d-down" x="574" y="196" text-anchor="middle">−</text>
+            <rect class="d-lvl3" x="140" y="132" width="64" height="40" rx="5"/>
+            <rect class="d-lvl2" x="232" y="132" width="64" height="40" rx="5"/>
+            <rect class="d-lvl0" x="324" y="132" width="64" height="40" rx="5"/>
+            <rect class="d-lvl1" x="416" y="132" width="64" height="40" rx="5"/>
+            <rect class="d-lvl1" x="508" y="132" width="64" height="40" rx="5"/>
+            <text class="d-up" x="172" y="196" text-anchor="middle">+</text>
+            <text class="d-up" x="264" y="196" text-anchor="middle">++</text>
+            <text class="d-down" x="356" y="196" text-anchor="middle">−−</text>
+            <circle class="d-stroke-muted" fill="none" cx="448" cy="190" r="5"/>
+            <text class="d-up" x="540" y="196" text-anchor="middle">+</text>
             <text class="d-label" x="462" y="227" text-anchor="end">less active</text>
             <rect class="d-lvl0" x="470" y="215" width="16" height="16" rx="3"/>
             <rect class="d-lvl1" x="490" y="215" width="16" height="16" rx="3"/>
@@ -113,7 +101,7 @@
             <rect class="d-lvl3" x="530" y="215" width="16" height="16" rx="3"/>
             <text class="d-label" x="554" y="227">more active</text>
           </svg>
-          <figcaption id="fig-perturb-cap">A toy perturbation. Each square is a gene, and darker means more active. The interventions hit genes B and C directly, but the effect spreads through the cell: A and E go up and H goes down too.</figcaption>
+          <figcaption id="fig-perturb-cap">A perturbation example: even though interventions only hit genes 2 and 3 directly, the effect spreads through other genes making them less or more active.</figcaption>
         </figure>
         <p>Recently, a growing number of ML models have tackled the problem of perturbation analysis. Such predictive models matter in two ways: for the treatments we already administer, they can help decide which gene targets to prioritize, and for new treatments, they can point to which new drugs are most promising to try. This is especially valuable given that around 90% of clinical candidates fail during trials.</p>
         <p>Perturbation analysis is a particularly challenging task, as the downstream effect of a treatment depends on:</p>
@@ -205,22 +193,15 @@
                       </div>
                     </div>
                     <figure class="diagram">
-                      <svg viewBox="0 0 200 180" role="img" aria-label="A small-molecule drug enters the cell and binds to the inside part of the EGFR receptor, blocking the growth signal.">
+                      <svg viewBox="-8 0 200 180" role="img" aria-label="A small-molecule drug binds to the EGFR protein and blocks its growth signal.">
                         <defs><marker id="arrow-drug" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
-                        <line class="d-stroke-muted" x1="8" y1="62" x2="192" y2="62"/>
-                        <line class="d-stroke-muted" x1="8" y1="74" x2="192" y2="74"/>
-                        <text class="d-label" x="12" y="54">outside</text>
-                        <text class="d-label" x="12" y="92">inside</text>
-                        <rect class="d-box" x="80" y="18" width="40" height="42" rx="10"/>
-                        <text class="d-label" x="100" y="44" text-anchor="middle">EGFR</text>
-                        <rect class="d-box" x="94" y="58" width="12" height="18" rx="2"/>
-                        <rect class="d-box" x="74" y="76" width="52" height="32" rx="8"/>
-                        <polygon class="d-box-alt" points="172.7,33.0 164.0,38.0 155.3,33.0 155.3,23.0 164.0,18.0 172.7,23.0"/>
-                        <path class="d-stroke-muted d-dashed" fill="none" d="M160 42 C 158 70, 150 84, 142 90" marker-end="url(#arrow-drug)"/>
-                        <polygon class="d-accent" points="139.5,101.5 130.0,107.0 120.5,101.5 120.5,90.5 130.0,85.0 139.5,90.5"/>
-                        <line class="d-stroke-muted" x1="100" y1="112" x2="100" y2="150" marker-end="url(#arrow-drug)"/>
-                        <path class="d-stroke-accent" d="M91 122 L109 140 M109 122 L91 140" style="stroke-width: 3; stroke-linecap: round"/>
-                        <text class="d-label" x="100" y="170" text-anchor="middle">growth signal</text>
+                        <circle class="d-box" cx="92" cy="66" r="32"/>
+                        <text class="d-label" x="92" y="70" text-anchor="middle">EGFR</text>
+                        <polygon class="d-accent" points="132.5,45.5 123.0,51.0 113.5,45.5 113.5,34.5 123.0,29.0 132.5,34.5"/>
+                        <text class="d-label" x="140" y="30">drug</text>
+                        <line class="d-stroke-muted" x1="92" y1="102" x2="92" y2="146" marker-end="url(#arrow-drug)"/>
+                        <path class="d-stroke-accent" d="M83 115 L101 133 M101 115 L83 133" style="stroke-width: 3; stroke-linecap: round"/>
+                        <text class="d-label" x="92" y="168" text-anchor="middle">growth signal</text>
                       </svg>
                     </figure>
                   </div>
@@ -288,7 +269,7 @@
                     </div>
                     <figure class="diagram">
                       <svg viewBox="0 0 200 180" role="img" aria-label="CRISPR-Cas9: the guide RNA leads the Cas9 enzyme to a matching spot on the DNA, where Cas9 cuts it.">
-                        <ellipse class="d-box-accent" cx="100" cy="92" rx="46" ry="36"/>
+                        <circle class="d-box-accent" cx="100" cy="92" r="40"/>
                         <text class="d-label" x="100" y="46" text-anchor="middle">Cas9</text>
                         <line class="d-grid" x1="16" y1="80" x2="16" y2="104"/><line class="d-grid" x1="28" y1="80" x2="28" y2="104"/><line class="d-grid" x1="40" y1="80" x2="40" y2="104"/><line class="d-grid" x1="52" y1="80" x2="52" y2="104"/><line class="d-grid" x1="64" y1="80" x2="64" y2="104"/><line class="d-grid" x1="76" y1="80" x2="76" y2="104"/><line class="d-grid" x1="88" y1="80" x2="88" y2="104"/><line class="d-grid" x1="112" y1="80" x2="112" y2="104"/><line class="d-grid" x1="124" y1="80" x2="124" y2="104"/><line class="d-grid" x1="136" y1="80" x2="136" y2="104"/><line class="d-grid" x1="148" y1="80" x2="148" y2="104"/><line class="d-grid" x1="160" y1="80" x2="160" y2="104"/><line class="d-grid" x1="172" y1="80" x2="172" y2="104"/><line class="d-grid" x1="184" y1="80" x2="184" y2="104"/>
                         <path class="d-stroke-muted" fill="none" d="M8 80 H95 M105 80 H192 M8 104 H95 M105 104 H192"/>
@@ -602,7 +583,7 @@
             <text class="d-title" x="107" y="166" text-anchor="middle">Training data</text>
             <text class="d-label" x="107" y="184" text-anchor="middle">scale &amp; diversity</text>
             <text class="d-title" x="320" y="166" text-anchor="middle">Inductive biases</text>
-            <text class="d-label" x="320" y="184" text-anchor="middle">built-in biology</text>
+            <text class="d-label" x="320" y="184" text-anchor="middle">built-in biological priors</text>
             <text class="d-title" x="532" y="166" text-anchor="middle">Model capacity</text>
             <text class="d-label" x="532" y="184" text-anchor="middle">number of parameters</text>
           </svg>
@@ -613,13 +594,56 @@
 
         <h2>CellGemma architecture</h2>
 
-        <p>It is a language model built on the Gemma 4 E4B backbone architecture. The model works as follows.</p>
+        <p>CellGemma is a language model built on the Gemma 4 E4B backbone architecture. Its first technical addition is introducing new tokens for 20k genes in its vocabulary, on top of its usual natural language word tokens. The encoding and decoding of these gene token embeddings are learnt through an extensive pretraining stage, on 10 biological tasks over 445 million cells.</p>
 
-        <p>First, it adds, on top of the natural language vocabulary of word tokens, 20k new tokens for the 20k genes. The encoding and decoding of these gene token embeddings are learnt through an extensive pretraining stage, on 10 biological tasks over 445 million cells.</p>
+        <p>Then, the model is fine-tuned for predicting perturbation effects. In particular, the model tries to predict the residual perturbation (after subtracting the empirical mean gene perturbation), to focus the model capacity on perturbation-specific genes that differ from shared population-level trends. They call the unperturbed cell expression plus the mean population gene shift the “mean-shift baseline”, which is what they are trying to beat. The mean population gene shift is computed, for example, on the same perturbation but different cell lines available in training if we test on a new cell line, or on the same cell but different perturbations available in training if we test on an unseen perturbation.</p>
 
-        <p>Then, the model is fine-tuned for predicting perturbation effects. In particular, the model tries to predict the residual perturbation (after subtracting the empirical mean gene perturbation), to focus the model capacity on perturbation-specific genes that differ from shared population-level trends. They call the unperturbed cell expression plus the mean population gene shift the “mean-shift baseline”, which is what they are trying to beat. The mean population gene shift is computed, for example, on the same perturbation but different cell lines available in training if we test on a new cell line, or on the same cell but different perturbations available in training if we test on an unseen perturbation (more details in the methods section M.1.1).</p>
-
-        <!-- TODO: diagram of the residual decomposition, like Figure M.1 (a) -->
+        <figure class="diagram" aria-labelledby="fig-residual-cap">
+          <svg viewBox="0 0 640 210" role="img" aria-label="Left: in expression space, a dashed arrow labelled mean shift goes from the control cell to the mean-shift baseline, and an orange arrow labelled residual goes from the baseline to the prediction, which lands inside the cloud of real perturbed cells. Right: residual per gene. Perturbation-specific genes have large positive or negative residuals, shared pathway genes have small residuals, and unchanged genes have zero residual.">
+            <defs>
+              <marker id="arrow-res-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker>
+              <marker id="arrow-res-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-accent" d="M0 0 L10 5 L0 10 z"/></marker>
+            </defs>
+            <!-- left: vector picture -->
+            <text class="d-title" x="150" y="18" text-anchor="middle">prediction = baseline + residual</text>
+            <circle class="d-stroke-muted d-dashed" fill="none" cx="242" cy="72" r="26"/>
+            <circle class="d-fill-muted" cx="232" cy="62" r="2.2" style="opacity: 0.6"/>
+            <circle class="d-fill-muted" cx="252" cy="66" r="2.2" style="opacity: 0.6"/>
+            <circle class="d-fill-muted" cx="246" cy="86" r="2.2" style="opacity: 0.6"/>
+            <circle class="d-fill-muted" cx="230" cy="82" r="2.2" style="opacity: 0.6"/>
+            <circle class="d-fill-muted" cx="256" cy="80" r="2.2" style="opacity: 0.6"/>
+            <circle class="d-fill-muted" cx="40" cy="160" r="5"/>
+            <line class="d-stroke-muted d-dashed" x1="46" y1="156" x2="146" y2="118" marker-end="url(#arrow-res-muted)"/>
+            <circle class="d-box-accent" cx="154" cy="115" r="6"/>
+            <line class="d-stroke-accent" x1="160" y1="110" x2="232" y2="78" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
+            <circle class="d-accent" cx="240" cy="74" r="5"/>
+            <text class="d-label" x="40" y="184" text-anchor="middle">control</text>
+            <text class="d-label" x="104" y="160">mean shift</text>
+            <text class="d-label" x="160" y="138" text-anchor="middle">baseline</text>
+            <text class="d-label d-accent" x="188" y="84" text-anchor="end">residual</text>
+            <text class="d-label" x="242" y="116" text-anchor="middle">perturbed cells</text>
+            <line class="d-grid" x1="312" y1="10" x2="312" y2="200"/>
+            <!-- right: residual per gene -->
+            <text class="d-title" x="480" y="18" text-anchor="middle">residual per gene</text>
+            <rect class="d-band" x="330" y="34" width="122" height="144" rx="6"/>
+            <rect class="d-band" x="462" y="34" width="92" height="144" rx="6"/>
+            <rect class="d-band" x="564" y="34" width="64" height="144" rx="6"/>
+            <line class="d-axis" x1="330" y1="106" x2="628" y2="106"/>
+            <rect class="d-up" x="342" y="54" width="14" height="52" rx="2"/>
+            <rect class="d-down" x="370" y="106" width="14" height="44" rx="2"/>
+            <rect class="d-up" x="398" y="58" width="14" height="48" rx="2"/>
+            <rect class="d-down" x="426" y="106" width="14" height="38" rx="2"/>
+            <rect class="d-up" x="474" y="88" width="14" height="18" rx="2"/>
+            <rect class="d-down" x="502" y="106" width="14" height="14" rx="2"/>
+            <rect class="d-up" x="530" y="91" width="14" height="15" rx="2"/>
+            <circle class="d-box" cx="584" cy="106" r="4"/>
+            <circle class="d-box" cx="608" cy="106" r="4"/>
+            <text class="d-label" x="391" y="198" text-anchor="middle">specific genes</text>
+            <text class="d-label" x="508" y="198" text-anchor="middle">shared pathway</text>
+            <text class="d-label" x="596" y="198" text-anchor="middle">unchanged</text>
+          </svg>
+          <figcaption id="fig-residual-cap">CellGemma only predicts the residual on top of the mean-shift baseline. Genes specific to the perturbation carry large residuals, shared pathway genes small ones, and unchanged genes none. Adapted from Figure M.1 (a) of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>.</figcaption>
+        </figure>
 
         <p>This is done by providing a prompt to the model containing:</p>
         <ul>
