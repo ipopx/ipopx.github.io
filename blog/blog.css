@@ -278,3 +278,23 @@
   .post-body .figure-row { grid-template-columns: 1fr; }
   .post-body .figure-row .diagram svg { min-width: 0; }
 }
+
+/* Gene-expression heat cells (perturbation diagram) */
+.diagram .d-lvl0, .diagram .d-lvl1, .diagram .d-lvl2, .diagram .d-lvl3 { stroke: color-mix(in srgb, var(--accent) 30%, var(--border)); stroke-width: 1; }
+.diagram .d-lvl0 { fill: var(--bg); }
+.diagram .d-lvl1 { fill: color-mix(in srgb, var(--accent) 25%, var(--surface)); }
+.diagram .d-lvl2 { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.diagram .d-lvl3 { fill: var(--accent); }
+.diagram .d-up { fill: var(--accent); font-weight: 700; font-size: 16px; }
+.diagram .d-down { fill: #2f7480; font-weight: 700; font-size: 16px; letter-spacing: 3px; }
+:root[data-theme="dark"] .diagram .d-down { fill: #7cc0c9; }
+
+/* Card body with text on the left and a small diagram on the right */
+.mc-split { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 0.8rem; align-items: center; }
+.mc-split > .mc-text > * + * { margin-top: 0.7rem; }
+.post-body .method-body .mc-split figure.diagram { margin: 0; padding: 0.5rem; }
+.mc-split .diagram svg { min-width: 0; }
+@media (max-width: 600px) {
+  .mc-split { grid-template-columns: 1fr; }
+  .post-body .method-body .mc-split figure.diagram { width: 100%; max-width: 230px; margin: 0 auto; }
+}
