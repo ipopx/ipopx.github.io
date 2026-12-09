@@ -298,3 +298,7 @@
   .mc-split { grid-template-columns: 1fr; }
   .post-body .method-body .mc-split figure.diagram { width: 100%; max-width: 230px; margin: 0 auto; }
 }
+
+/* Full-width text dropdowns (e.g. critique section) */
+.point-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.point-card .method-body { padding-left: 0.85rem; padding-right: 0.85rem; }

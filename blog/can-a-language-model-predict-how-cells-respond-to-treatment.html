@@ -107,7 +107,7 @@
         <p>Perturbation analysis is a particularly challenging task, as the downstream effect of a treatment depends on:</p>
 
         <figure class="method-grid-figure" aria-label="What the effect of a treatment depends on">
-          <ul class="method-grid method-grid--steps" role="list">
+          <ul class="method-grid method-grid--steps method-grid--stack" role="list">
             <li>
               <details class="method-card">
                 <summary>
@@ -172,7 +172,7 @@
         <p>The types of cell perturbations that can be investigated include:</p>
 
         <figure class="method-grid-figure" aria-label="Types of cell perturbations">
-          <ul class="method-grid method-grid--steps" role="list">
+          <ul class="method-grid method-grid--steps method-grid--stack" role="list">
             <li>
               <details class="method-card">
                 <summary>
@@ -601,7 +601,7 @@
         <p>Importantly, the model does not predict the full perturbed expression directly. Instead, it predicts the residual perturbation (after subtracting the empirical mean gene perturbation), to focus the model capacity on perturbation-specific genes that differ from shared population-level trends. They call the unperturbed cell expression plus the mean population gene shift the “mean-shift baseline”, which is what they are trying to beat. The mean population gene shift is computed, for example, on the same perturbation but different cell lines available in training if we test on a new cell line, or on the same cell but different perturbations available in training if we test on an unseen perturbation.</p>
 
         <figure class="diagram" aria-labelledby="fig-residual-cap">
-          <svg viewBox="0 0 640 290" role="img" aria-label="In expression space, three control cells A, B and C each move by the same dashed mean-shift arrow to their own mean-shift baseline. From each baseline, an orange residual arrow of a different length and direction goes to the matching perturbed cell A, B or C.">
+          <svg viewBox="0 0 640 270" role="img" aria-label="In expression space, three control cells A, B and C each move by the same dashed mean-shift arrow to their own mean-shift baseline. From each baseline, an orange residual arrow of a different length and direction goes to the matching perturbed cell A, B or C.">
             <defs>
               <marker id="arrow-res-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker>
               <marker id="arrow-res-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-accent" d="M0 0 L10 5 L0 10 z"/></marker>
@@ -617,25 +617,25 @@
             <!-- residuals to perturbed cells -->
             <line class="d-stroke-accent" x1="286.9" y1="64.2" x2="413.1" y2="48.8" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
             <line class="d-stroke-accent" x1="316.9" y1="136.3" x2="493.1" y2="168.7" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
-            <line class="d-stroke-accent" x1="266.2" y1="205.9" x2="238.8" y2="249.1" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
+            <line class="d-stroke-accent" x1="273.9" y1="205.8" x2="296.1" y2="239.2" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
             <circle class="d-box-accent" cx="280" cy="65" r="6"/>
             <circle class="d-accent" cx="420" cy="48" r="5"/>
             <circle class="d-box-accent" cx="310" cy="135" r="6"/>
             <circle class="d-accent" cx="500" cy="170" r="5"/>
             <circle class="d-box-accent" cx="270" cy="200" r="6"/>
-            <circle class="d-accent" cx="235" cy="255" r="5"/>
+            <circle class="d-accent" cx="300" cy="245" r="5"/>
             <!-- labels -->
             <text class="d-label" x="70" y="117" text-anchor="middle">control cell A</text>
             <text class="d-label" x="100" y="187" text-anchor="middle">control cell B</text>
             <text class="d-label" x="60" y="252" text-anchor="middle">control cell C</text>
             <text class="d-label" x="205" y="141" text-anchor="middle">mean shift</text>
-            <text class="d-label" x="268" y="48" text-anchor="end">baseline A</text>
-            <text class="d-label" x="310" y="157" text-anchor="middle">baseline B</text>
-            <text class="d-label" x="284" y="216" text-anchor="start">baseline C</text>
+            <text class="d-label" x="280" y="51" text-anchor="middle">baseline A</text>
+            <text class="d-label" x="310" y="121" text-anchor="middle">baseline B</text>
+            <text class="d-label" x="270" y="186" text-anchor="middle">baseline C</text>
             <text class="d-label d-accent" x="420" y="140" text-anchor="middle">residuals</text>
             <text class="d-label" x="432" y="52" text-anchor="start">perturbed cell A</text>
             <text class="d-label" x="512" y="174" text-anchor="start">perturbed cell B</text>
-            <text class="d-label" x="235" y="277" text-anchor="middle">perturbed cell C</text>
+            <text class="d-label" x="312" y="249" text-anchor="start">perturbed cell C</text>
           </svg>
           <figcaption id="fig-residual-cap">CellGemma starts from the mean-shift baseline (each unperturbed control cell moved by the same mean population shift) and only predicts the residual on top of it. Different perturbed cells deviate from this shared trend in different ways, so their residuals can point in different directions and have different magnitudes. Adapted from Figure M.1 (a) of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>.</figcaption>
         </figure>
@@ -677,25 +677,22 @@
             <g transform="translate(31.9 93.1) rotate(-70)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
             <g transform="translate(72.9 134.1) rotate(160)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
             <text class="d-label" x="101.4" y="80.6" style="font-size:10.5px">antigen</text>
-            <text class="d-label" x="82" y="164" text-anchor="middle" style="font-size:11.5px">An antigen is a protein</text>
-            <text class="d-label" x="82" y="179" text-anchor="middle" style="font-size:11.5px">fragment the immune</text>
-            <text class="d-label" x="82" y="194" text-anchor="middle" style="font-size:11.5px">system can recognise to</text>
-            <text class="d-label" x="82" y="209" text-anchor="middle" style="font-size:11.5px">distinguish different</text>
-            <text class="d-label" x="82" y="224" text-anchor="middle" style="font-size:11.5px">target cells.</text>
+            <text class="d-label" x="82" y="180" text-anchor="middle" style="font-size:13.5px">An antigen is a</text>
+            <text class="d-label" x="82" y="198" text-anchor="middle" style="font-size:13.5px">protein fragment</text>
+            <text class="d-label" x="82" y="216" text-anchor="middle" style="font-size:13.5px">the immune system</text>
+            <text class="d-label" x="82" y="234" text-anchor="middle" style="font-size:13.5px">recognises to tell</text>
+            <text class="d-label" x="82" y="252" text-anchor="middle" style="font-size:13.5px">cells apart.</text>
             <rect class="d-box" x="180" y="8" width="148" height="278" rx="8"/>
             <line class="d-stroke-muted" x1="332" y1="104" x2="346" y2="104" marker-end="url(#arrow-im)"/>
             <circle class="d-box-alt" style="stroke-dasharray:none" cx="234.0" cy="104.0" r="32"/>
             <g transform="translate(256.6 81.4) rotate(45)"><line class="d-stroke-muted" x1="0" y1="0" x2="0" y2="-5"/><path class="d-stroke-muted" fill="none" d="M-11 -14 L-7 -5 L7 -5 L11 -14"/></g>
             <g transform="translate(256.6 81.4) rotate(45)"><path class="d-stroke-accent" fill="none" d="M-8 -9 L0 -14 L8 -9"/><circle class="d-accent" cx="-8" cy="-9" r="4"/><circle class="d-accent" cx="0" cy="-14" r="4"/><circle class="d-accent" cx="8" cy="-9" r="4"/></g>
             <text class="d-label" x="275.9" y="84.1" style="font-size:10.5px">MHC</text>
-            <text class="d-label" x="254" y="164" text-anchor="middle" style="font-size:11.5px">A cell can display these</text>
-            <text class="d-label" x="254" y="179" text-anchor="middle" style="font-size:11.5px">antigens on its surface</text>
-            <text class="d-label" x="254" y="194" text-anchor="middle" style="font-size:11.5px">by, for example, loading</text>
-            <text class="d-label" x="254" y="209" text-anchor="middle" style="font-size:11.5px">them onto special</text>
-            <text class="d-label" x="254" y="224" text-anchor="middle" style="font-size:11.5px">proteins called MHC</text>
-            <text class="d-label" x="254" y="239" text-anchor="middle" style="font-size:11.5px">molecules, travelling to</text>
-            <text class="d-label" x="254" y="254" text-anchor="middle" style="font-size:11.5px">the cell surface within</text>
-            <text class="d-label" x="254" y="269" text-anchor="middle" style="font-size:11.5px">this complex.</text>
+            <text class="d-label" x="254" y="180" text-anchor="middle" style="font-size:13.5px">Cells display</text>
+            <text class="d-label" x="254" y="198" text-anchor="middle" style="font-size:13.5px">antigens on their</text>
+            <text class="d-label" x="254" y="216" text-anchor="middle" style="font-size:13.5px">surface by loading</text>
+            <text class="d-label" x="254" y="234" text-anchor="middle" style="font-size:13.5px">them onto MHC</text>
+            <text class="d-label" x="254" y="252" text-anchor="middle" style="font-size:13.5px">molecules.</text>
             <rect class="d-box" x="352" y="8" width="148" height="278" rx="8"/>
             <line class="d-stroke-muted" x1="504" y1="104" x2="518" y2="104" marker-end="url(#arrow-im)"/>
             <circle class="d-box-alt" style="stroke-dasharray:none" cx="406.0" cy="104.0" r="32"/>
@@ -704,12 +701,11 @@
             <line class="d-stroke-accent" style="stroke-width:2.5" x1="454.1" y1="55.9" x2="445.6" y2="64.4"/>
             <circle class="d-box-accent" cx="466.8" cy="43.2" r="18"/>
             <text class="d-label" x="466.8" y="46.7" text-anchor="middle" style="font-size:10px">T-cell</text>
-            <text class="d-label" x="426" y="164" text-anchor="middle" style="font-size:11.5px">T-cells, a type of white</text>
-            <text class="d-label" x="426" y="179" text-anchor="middle" style="font-size:11.5px">blood cell central to</text>
-            <text class="d-label" x="426" y="194" text-anchor="middle" style="font-size:11.5px">adaptive immunity, scan</text>
-            <text class="d-label" x="426" y="209" text-anchor="middle" style="font-size:11.5px">these complexes and</text>
-            <text class="d-label" x="426" y="224" text-anchor="middle" style="font-size:11.5px">respond to the ones they</text>
-            <text class="d-label" x="426" y="239" text-anchor="middle" style="font-size:11.5px">recognise.</text>
+            <text class="d-label" x="426" y="180" text-anchor="middle" style="font-size:13.5px">White blood cells</text>
+            <text class="d-label" x="426" y="198" text-anchor="middle" style="font-size:13.5px">called T-cells scan</text>
+            <text class="d-label" x="426" y="216" text-anchor="middle" style="font-size:13.5px">these complexes and</text>
+            <text class="d-label" x="426" y="234" text-anchor="middle" style="font-size:13.5px">respond to ones</text>
+            <text class="d-label" x="426" y="252" text-anchor="middle" style="font-size:13.5px">they recognise.</text>
             <rect class="d-box" x="524" y="8" width="148" height="278" rx="8"/>
             <circle class="d-box-alt" style="stroke-dasharray:none" cx="578.0" cy="104.0" r="32"/>
             <g transform="translate(600.6 81.4) rotate(45)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
@@ -720,51 +716,126 @@
             <text class="d-label" x="638.8" y="41.2" text-anchor="middle" style="font-size:10px">CAR</text>
             <text class="d-label" x="638.8" y="52.2" text-anchor="middle" style="font-size:10px">T-cell</text>
             <text class="d-label d-accent" x="617.4" y="82.6" style="font-size:10.5px">GPNMB</text>
-            <text class="d-label" x="598" y="164" text-anchor="middle" style="font-size:11.5px">CAR T-cells are</text>
-            <text class="d-label" x="598" y="179" text-anchor="middle" style="font-size:11.5px">engineered to bind one</text>
-            <text class="d-label" x="598" y="194" text-anchor="middle" style="font-size:11.5px">chosen antigen directly,</text>
-            <text class="d-label" x="598" y="209" text-anchor="middle" style="font-size:11.5px">here GPNMB.</text>
+            <text class="d-label" x="598" y="180" text-anchor="middle" style="font-size:13.5px">CAR T-cells are</text>
+            <text class="d-label" x="598" y="198" text-anchor="middle" style="font-size:13.5px">engineered to bind</text>
+            <text class="d-label" x="598" y="216" text-anchor="middle" style="font-size:13.5px">one chosen antigen</text>
+            <text class="d-label" x="598" y="234" text-anchor="middle" style="font-size:13.5px">directly, here</text>
+            <text class="d-label" x="598" y="252" text-anchor="middle" style="font-size:13.5px">GPNMB.</text>
             <rect class="d-band" x="8" y="298" width="664" height="124" rx="8"/>
             <circle class="d-box-alt" style="stroke-dasharray:none" cx="62.0" cy="386.0" r="32"/>
             <circle class="d-box-accent" cx="122.8" cy="325.2" r="18"/>
             <text class="d-label" x="122.8" y="328.7" text-anchor="middle" style="font-size:10px">T-cell</text>
             <line class="d-stroke-muted d-dashed" x1="110.1" y1="337.9" x2="86.0" y2="362.0"/>
             <path class="d-stroke-accent" style="stroke-width:2.5;stroke-linecap:round" d="M92.1 343.9 L104.1 355.9 M104.1 343.9 L92.1 355.9"/>
-            <text class="d-label" x="176" y="350" style="font-size:11.5px">A tumour cell that stops presenting antigens shows nothing for a T-cell to recognise, so the<tspan x="176" dy="15">link between them is broken and the cell escapes detection. This is the problem the<tspan x="176" dy="15">experiment targets.</tspan></tspan></text>
+            <text class="d-label" x="176" y="343" style="font-size:13.5px">A tumour cell that stops presenting antigens shows nothing<tspan x="176" dy="18">for a T-cell to recognise, so it escapes detection. This is</tspan><tspan x="176" dy="18">the problem the experiment targets.</tspan></text>
           </svg>
         </figure>
 
-        <p>The authors propose a new way to increase the expression of the GPNMB antigen on the surface of tumor cells. Using CellGemma, they searched nearly 20,000 human genes they could intervene on and 15,000 chemical drugs, and found a promising candidate, NVP-BHG712, which they then tested in the lab. It raised surface GPNMB across all three thyroid cancer cell lines they tried, and enhanced CAR T-cell killing in two of them (B-CPAP and IHH-4).</p>
+        <p>The authors propose a new way to increase the expression of the GPNMB antigen on the surface of tumor cells, to make them visible to CAR T-cells. Using CellGemma, they searched nearly 20,000 human genes they could intervene on and 15,000 chemical drugs, and found a promising candidate, NVP-BHG712, which they then tested in the lab. It raised surface GPNMB across all three thyroid cancer cell lines they tried, and enhanced CAR T-cell killing in two of them (B-CPAP and IHH-4).</p>
 
         <p>They show this as a proof of concept of how foundation models can be used to conduct virtual perturbation screens and prioritize experimentally testable hypotheses in cancer biology.</p>
 
         <h2>A critical look at CellGemma</h2>
 
-        <h3>Results I found interesting</h3>
+        <h3>Things I found interesting</h3>
 
-        <p>I found it interesting that predicting perturbation gene shifts on new cells/new donors is an easier problem than on unseen perturbations — visible in the results, but also in Section 2.3 of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al. (2026)</a>, which shows that seeing more perturbations can matter more than seeing more cell types in training.</p>
-
-        <p>This agrees with other previous studies on foundation models (<a class="cite" href="#ref-denadel2026">DenAdel et al., 2026</a>): depth saturates early (i.e. data volume does not scale performance much: 5% of the data already gets you most of the way), but diversity of data matters much, much more (like including more perturbations). This second half is CellGemma’s own finding though, and not a settled one: the same paper found that single-cell foundation models did not benefit from naive increases in pre-training diversity either.</p>
-
-        <p>I also found it surprising how strong the population mean-shift already is for seen perturbations: conditioning on population-level empirical priors provides strong biological anchors, and we can use it to direct the ML model capacity toward cell-specific variation instead.</p>
+        <div class="point-list">
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">Predicting shifts on unseen cell contexts is easier than on unseen perturbations</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>Predicting perturbation gene shifts on new cell types or new donors turns out to be an easier problem than predicting them for unseen perturbations. This is visible in the results, but also in Section 2.3 of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al. (2026)</a>, which shows that seeing more perturbations in training can matter more than seeing more cell types.</p>
+            </div>
+          </details>
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">Scaling data volume plateaus early, but data diversity matters</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>CellGemma’s scaling experiments agree with previous studies on foundation models (<a class="cite" href="#ref-denadel2026">DenAdel et al., 2026</a>): depth saturates early, i.e. data volume does not scale performance much (5% of the data already gets you most of the way). Diversity of data, like including more perturbations, matters much, much more. This second half is CellGemma’s own finding though, and not a settled one: DenAdel et al. found that single-cell foundation models did not benefit from naive increases in pre-training diversity either.</p>
+            </div>
+          </details>
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">The population mean-shift is a strong baseline</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>I found it surprising how strong the population mean-shift already is for seen perturbations. Conditioning on population-level empirical priors provides strong biological anchors, and we can use it to direct the ML model’s capacity toward cell-specific variation instead.</p>
+            </div>
+          </details>
+        </div>
 
         <h3>Things I disliked</h3>
 
-        <p>The reliance on the population mean shift. I kept asking myself: is it fair that CellGemma gets to re-use “for free” the mean population perturbation shift it saw in training data? After all, it is not hard to beat the mean shift if you are given this mean to begin with. In Figure A.8 of the paper, they show themselves that an MLP baseline, if it predicts the residual instead of the total shift, also shows a big increase in performance, jumping above the mean-shift baseline too (0.40 vs 0.33 Normalized Recovery). Of course this doesn’t explain all of the gain, but some of it. Moreover, a mean computed on training data can be inaccurate when its composition doesn’t reflect the context of a prediction. I also asked myself whether, when they test on unseen perturbations and the baseline shift is the cell line’s mean shift over all the other training perturbations, this makes sense biologically to provide. They claim this mean shift is a “background cellular responsiveness”, but does one perturbation from training really inform another one that might have nothing to do with it? Again, this makes it dependent on whether the training data has perturbations similar to the ones we are testing.</p>
-
-        <p>Moreover, the results presented maybe don’t tell the whole story. Although the DEG \(R^2\) is really good on the top 20–100 genes, which are the most responsive — meaning CellGemma is good at predicting the magnitude and sign of their shift — the ROC-AUC, which needs the whole genome-wide ranking of genes, is pretty bad — a Benchmark Score of 0.54, barely above chance — whereas dense predictors do better. That is probably because CellGemma only generates a small ranked list of the genes that change the most, and the rest are floored and tied. Also, the ground-truth top 20–100 DEGs they test on are ranked by a Wilcoxon statistic, whereas CellGemma ranks its own output genes by absolute mean residual, and these are not the same ordering. A gene where 20% of cells respond strongly has a small mean shift but is a highly significant real DEG: the Wilcoxon truth puts it high, but CellGemma, ranking by mean, puts it low and does not really report metrics on it. Moreover, the Benchmark Score averages performance across all 32 settings while assigning zero to unsupported tasks, explicitly penalizing restricted coverage, which to me is unfair to methods that were clearly not designed to run across all regimes and never claim to (like scGPT or GEARS).</p>
-
-        <p>There is also discussion whether learned predictions are biologically interpretable: <a href="https://www.lesswrong.com/posts/Qi7xD4HAedcsgGZzj/cellgemma-isn-t-mechanistic" target="_blank" rel="noopener">CellGemma isn’t mechanistic</a>.</p>
+        <div class="point-list">
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">The reliance on the population mean shift</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>I kept asking myself: is it fair that CellGemma gets to re-use “for free” the mean population perturbation shift it saw in training data? After all, it is not hard to beat the mean shift if you are given this mean to begin with. In Figure A.8 of the paper, they show themselves that an MLP baseline, if it predicts the residual instead of the total shift, also shows a big increase in performance, jumping above the mean-shift baseline too (0.40 vs 0.33 Normalized Recovery). Of course this doesn’t explain all of the gain, but some of it.</p>
+              <p>Moreover, a mean computed on training data can be inaccurate when its composition doesn’t reflect the context of a prediction. I also asked myself whether it makes biological sense to provide this baseline when testing on unseen perturbations, where it becomes the cell line’s mean shift over all the other training perturbations. They claim this mean shift is a “background cellular responsiveness”, but does one perturbation from training really inform another one that might have nothing to do with it? Again, this makes performance dependent on whether the training data has perturbations similar to the ones we are testing.</p>
+            </div>
+          </details>
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">The results presented don’t tell the whole story</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>Although the DEG \(R^2\) is really good on the top 20–100 genes, which are the most responsive — meaning CellGemma is good at predicting the magnitude and sign of their shift — the ROC-AUC, which needs the whole genome-wide ranking of genes, is pretty bad — a Benchmark Score of 0.54, barely above chance — whereas dense predictors do better. That is probably because CellGemma only generates a small ranked list of the genes that change the most, and the rest are floored and tied.</p>
+              <p>Also, the ground-truth top 20–100 DEGs they test on are ranked by a Wilcoxon statistic, whereas CellGemma ranks its own output genes by absolute mean residual, and these are not the same ordering. A gene where 20% of cells respond strongly has a small mean shift but is a highly significant real DEG: the Wilcoxon truth puts it high, but CellGemma, ranking by mean, puts it low and does not really report metrics on it.</p>
+              <p>Moreover, the Benchmark Score averages performance across all 32 settings while assigning zero to unsupported tasks, explicitly penalizing restricted coverage, which to me is unfair to methods that were clearly not designed to run across all regimes and never claim to (like scGPT or GEARS).</p>
+              <p>There is also discussion whether learned predictions are biologically interpretable: <a href="https://www.lesswrong.com/posts/Qi7xD4HAedcsgGZzj/cellgemma-isn-t-mechanistic" target="_blank" rel="noopener">CellGemma isn’t mechanistic</a>.</p>
+            </div>
+          </details>
+        </div>
 
         <h3>Things I liked</h3>
 
-        <p>It clearly expands the breadth of such models, incorporating multiple perturbation types that other models fail to include, like molecular drugs and clinical treatments, and it does seem (at least on the chosen metrics) to improve a lot upon all other deep learning methods.</p>
-
-        <p>I also appreciated their good methodology in the way they evaluate: they were careful to properly hold out cell types, perturbations and multi-gene perturbations when fine-tuning, and they tested generalization across cell phenotypes, new perturbations and new patients/datasets, comparing against many of the available models. This type of rigorous evaluation, with wide coverage across testing regimes and across previous methods, is amazing.</p>
-
-        <p>In terms of architectural additions, bolting 20k dedicated gene tokens onto an LM vocabulary is a novel idea for adapting natural language models to the transcriptomics domain. Besides that, the residual modeling, alongside training on mixed natural language, chemical SMILES and gene perturbation data, seems a promising avenue for future scientific work in bringing LLMs into biology. And the model does not rely simply on “scaling up”, which has been debated as to whether it works at all.</p>
-
-        <p>Finally, I really appreciate that they made the model public and took the effort to try wet lab experiments, managing to find a drug that raised a tumour antigen and enhanced CAR T killing, which is very exciting!!</p>
+        <div class="point-list">
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">Breadth of the model</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>It clearly expands the breadth of such models, incorporating multiple perturbation types that other models fail to include, like molecular drugs and clinical treatments, and it does seem (at least on the chosen metrics) to improve a lot upon all other deep learning methods.</p>
+            </div>
+          </details>
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">Rigorous evaluation with wide coverage across testing regimes</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>I appreciated their methodology in the way they evaluate: they were careful to properly hold out cell types, perturbations and multi-gene perturbations when fine-tuning, and they tested generalization across cell phenotypes, new perturbations and new patients/datasets, comparing against many of the available models. This type of rigorous evaluation, with wide coverage across testing regimes and across previous methods, is amazing.</p>
+            </div>
+          </details>
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">Novel architectural additions</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>Bolting 20k dedicated gene tokens onto an LM vocabulary is a novel idea for adapting natural language models to the transcriptomics domain. Besides that, the residual modeling, alongside training on mixed natural language, chemical SMILES and gene perturbation data, seems a promising avenue for future scientific work in bringing LLMs into biology. And the model does not rely simply on “scaling up”, which has been debated as to whether it works at all.</p>
+            </div>
+          </details>
+          <details class="method-card point-card">
+            <summary>
+              <span class="method-text"><span class="method-name">Wet lab experiment and open model</span></span>
+              <span class="method-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="method-body">
+              <p>I really appreciate that they made the model public and took the effort to try wet lab experiments, managing to find a drug that raised a tumour antigen and enhanced CAR T killing, which is very exciting!!</p>
+            </div>
+          </details>
+        </div>
 
         <h2>Conclusion</h2>
 
