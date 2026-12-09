@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ipopx.github.io/</loc><lastmod>2026-12-05</lastmod></url>
-  <url><loc>https://ipopx.github.io/blog.html</loc><lastmod>2026-12-05</lastmod></url>
+  <url><loc>https://ipopx.github.io/blog.html</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://ipopx.github.io/research.html</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://ipopx.github.io/experience.html</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://ipopx.github.io/education.html</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://ipopx.github.io/blog/designing-llms-with-inference-in-mind.html</loc><lastmod>2026-12-05</lastmod></url>
   <url><loc>https://ipopx.github.io/blog/continual-learning-and-catastrophic-forgetting.html</loc><lastmod>2026-12-05</lastmod></url>
+  <url><loc>https://ipopx.github.io/blog/can-a-language-model-predict-how-cells-respond-to-treatment.html</loc><lastmod>2026-12-09</lastmod></url>
 </urlset>
