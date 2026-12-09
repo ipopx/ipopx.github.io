@@ -301,4 +301,3 @@
 
 /* Full-width text dropdowns (e.g. critique section) */
 .point-list { display: flex; flex-direction: column; gap: 0.6rem; }
-.point-card .method-body { padding-left: 0.85rem; padding-right: 0.85rem; }

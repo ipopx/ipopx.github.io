@@ -733,7 +733,7 @@
 
         <p>The authors propose a new way to increase the expression of the GPNMB antigen on the surface of tumor cells, to make them visible to CAR T-cells. Using CellGemma, they searched nearly 20,000 human genes they could intervene on and 15,000 chemical drugs, and found a promising candidate, NVP-BHG712, which they then tested in the lab. It raised surface GPNMB across all three thyroid cancer cell lines they tried, and enhanced CAR T-cell killing in two of them (B-CPAP and IHH-4).</p>
 
-        <p>They show this as a proof of concept of how foundation models can be used to conduct virtual perturbation screens and prioritize experimentally testable hypotheses in cancer biology.</p>
+        <p>They show this as a proof of concept of how foundation models can be used to conduct virtual perturbation screens and prioritize which hypotheses to experimentally test in cancer biology.</p>
 
         <h2>A critical look at CellGemma</h2>
 
@@ -742,29 +742,32 @@
         <div class="point-list">
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27h22"/><rect x="8" y="8" width="6" height="19" fill="currentColor" stroke="none" style="fill: var(--accent)"/><rect x="18" y="17" width="6" height="10"/></svg>
               <span class="method-text"><span class="method-name">Predicting shifts on unseen cell contexts is easier than on unseen perturbations</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>Predicting perturbation gene shifts on new cell types or new donors turns out to be an easier problem than predicting them for unseen perturbations. This is visible in the results, but also in Section 2.3 of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al. (2026)</a>, which shows that seeing more perturbations in training can matter more than seeing more cell types.</p>
+              <p>Predicting perturbation gene shifts on new cell types, cell lines or new donors turns out to be an easier problem than predicting them for unseen perturbations. This is visible in the models' performance on the benchmark metrics, but also in the analysis of training data, which experimentally shows that seeing more perturbations in training can matter more than seeing more cell types.</p>
             </div>
           </details>
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5v22h22"/><path d="M6 25C9 13 13 10 27 9" style="stroke: var(--accent)"/></svg>
               <span class="method-text"><span class="method-name">Scaling data volume plateaus early, but data diversity matters</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>CellGemma’s scaling experiments agree with previous studies on foundation models (<a class="cite" href="#ref-denadel2026">DenAdel et al., 2026</a>): depth saturates early, i.e. data volume does not scale performance much (5% of the data already gets you most of the way). Diversity of data, like including more perturbations, matters much, much more. This second half is CellGemma’s own finding though, and not a settled one: DenAdel et al. found that single-cell foundation models did not benefit from naive increases in pre-training diversity either.</p>
+              <p>CellGemma’s scaling experiments agree with previous studies on foundation models (<a class="cite" href="#ref-denadel2026">DenAdel et al., 2026</a>) that data volume does not scale performance much and 5% of the data already achieves most of the model's performance. Diversity of data, like including more perturbations, seems to matter much more. This finding is contradictory to what <a class="cite" href="#ref-denadel2026">DenAdel et al. (2026)</a> found, namely that single-cell foundation models did not benefit from naive increases in pre-training diversity.</p>
             </div>
           </details>
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 25C10 25 12 8 16 8S22 25 28 25"/><path d="M16 5v22" style="stroke: var(--accent)"/></svg>
               <span class="method-text"><span class="method-name">The population mean-shift is a strong baseline</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>I found it surprising how strong the population mean-shift already is for seen perturbations. Conditioning on population-level empirical priors provides strong biological anchors, and we can use it to direct the ML model’s capacity toward cell-specific variation instead.</p>
+              <p>The population mean-shift is a surprisingly strong baseline, especially for perturbations seen in training. Conditioning on population-level empirical priors thus seems to provide strong biological anchors, and we can use it to direct the ML model’s capacity toward cell-specific variation instead.</p>
             </div>
           </details>
         </div>
@@ -774,24 +777,26 @@
         <div class="point-list">
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="2.8" fill="currentColor" stroke="none" style="fill: var(--accent)"/><path d="M16 10v17M10 14h12M6 20c0 4 5 7 10 7s10-3 10-7"/></svg>
               <span class="method-text"><span class="method-name">The reliance on the population mean shift</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>I kept asking myself: is it fair that CellGemma gets to re-use “for free” the mean population perturbation shift it saw in training data? After all, it is not hard to beat the mean shift if you are given this mean to begin with. In Figure A.8 of the paper, they show themselves that an MLP baseline, if it predicts the residual instead of the total shift, also shows a big increase in performance, jumping above the mean-shift baseline too (0.40 vs 0.33 Normalized Recovery). Of course this doesn’t explain all of the gain, but some of it.</p>
-              <p>Moreover, a mean computed on training data can be inaccurate when its composition doesn’t reflect the context of a prediction. I also asked myself whether it makes biological sense to provide this baseline when testing on unseen perturbations, where it becomes the cell line’s mean shift over all the other training perturbations. They claim this mean shift is a “background cellular responsiveness”, but does one perturbation from training really inform another one that might have nothing to do with it? Again, this makes performance dependent on whether the training data has perturbations similar to the ones we are testing.</p>
+              <p>A question worth raising is whether it is fair for CellGemma to receive “for free” the population mean perturbation shift observed in the training data. Outperforming the mean-shift baseline is considerably easier when that same mean is given as input. The authors show this themselves in the appendix (Figure A.8): an MLP baseline trained to predict the residual rather than the total shift improves substantially, overtaking the mean-shift baseline as well (0.40 vs 0.33 Normalized Recovery). This does not account for all of CellGemma’s gain, but it likely accounts for part of it.</p>
+              <p>Moreover, a mean computed on training data can be misleading when the composition of that data does not reflect the context of the prediction. In particular, it is unclear to me whether providing this baseline makes biological sense when testing on unseen perturbations, where it becomes the cell line’s mean shift over all other training perturbations. The authors describe it as a “background cellular responsiveness”, but the perturbations seen in training may well have effects that are unrelated, or even opposite, to the one being tested. Performance therefore depends on whether the training data happens to contain contexts similar to the test ones.</p>
             </div>
           </details>
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="M14 9a5 5 0 0 1 0 10z" fill="currentColor" stroke="none" style="fill: var(--accent)"/><path d="M20 20l7 7"/></svg>
               <span class="method-text"><span class="method-name">The results presented don’t tell the whole story</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>Although the DEG \(R^2\) is really good on the top 20–100 genes, which are the most responsive — meaning CellGemma is good at predicting the magnitude and sign of their shift — the ROC-AUC, which needs the whole genome-wide ranking of genes, is pretty bad — a Benchmark Score of 0.54, barely above chance — whereas dense predictors do better. That is probably because CellGemma only generates a small ranked list of the genes that change the most, and the rest are floored and tied.</p>
-              <p>Also, the ground-truth top 20–100 DEGs they test on are ranked by a Wilcoxon statistic, whereas CellGemma ranks its own output genes by absolute mean residual, and these are not the same ordering. A gene where 20% of cells respond strongly has a small mean shift but is a highly significant real DEG: the Wilcoxon truth puts it high, but CellGemma, ranking by mean, puts it low and does not really report metrics on it.</p>
-              <p>Moreover, the Benchmark Score averages performance across all 32 settings while assigning zero to unsupported tasks, explicitly penalizing restricted coverage, which to me is unfair to methods that were clearly not designed to run across all regimes and never claim to (like scGPT or GEARS).</p>
-              <p>There is also discussion whether learned predictions are biologically interpretable: <a href="https://www.lesswrong.com/posts/Qi7xD4HAedcsgGZzj/cellgemma-isn-t-mechanistic" target="_blank" rel="noopener">CellGemma isn’t mechanistic</a>.</p>
+              <p>CellGemma achieves a strong DEG \(R^2\) on the top 20–100 most responsive genes, meaning it predicts the magnitude and sign of their shifts well. Its ROC-AUC, however, which requires a genome-wide ranking of all genes, is poor, achieving a Benchmark Score of 0.54, barely above chance, where dense predictors do better. This is likely because CellGemma only generates a short ranked list of the genes which change the most, while the remaining genes are floored and tied.</p>
+              <p>There is also a mismatch in how genes are ranked. The ground-truth top 20–100 DEGs are ranked by a Wilcoxon statistic, whereas CellGemma ranks its own output genes by absolute mean residual, and the two orderings are not the same. Consider a gene where only 20% of cells respond strongly: its mean shift is small, yet it is a highly significant DEG. The Wilcoxon ground truth ranks it high, but CellGemma, ranking by mean, places it low, so such genes are barely reflected in the reported metrics.</p>
+              <p>Finally, the Benchmark Score averages performance across all 32 settings and assigns a score of zero to unsupported tasks, explicitly penalizing restricted coverage. In my view this is unfair to methods such as scGPT or GEARS, which were never designed, nor claimed, to run across all regimes.</p>
+              <p>Beyond the metrics, there is also an open debate about whether the learned predictions are biologically interpretable at all (see <a href="https://www.lesswrong.com/posts/Qi7xD4HAedcsgGZzj/cellgemma-isn-t-mechanistic" target="_blank" rel="noopener">CellGemma isn’t mechanistic</a>).</p>
             </div>
           </details>
         </div>
@@ -801,47 +806,51 @@
         <div class="point-list">
           <details class="method-card point-card">
             <summary>
-              <span class="method-text"><span class="method-name">Breadth of the model</span></span>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="9" cy="10" r="4"/><rect x="18" y="6" width="8" height="8" rx="1"/><path d="M16 17l6 10H10z" fill="currentColor" stroke="none" style="fill: var(--accent)"/></svg>
+              <span class="method-text"><span class="method-name">The breadth of the model</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>It clearly expands the breadth of such models, incorporating multiple perturbation types that other models fail to include, like molecular drugs and clinical treatments, and it does seem (at least on the chosen metrics) to improve a lot upon all other deep learning methods.</p>
+              <p>CellGemma clearly expands the breadth of what perturbation analysis models can cover, incorporating perturbation types that other models leave out, such as small-molecule drugs and clinical treatments. On the chosen metrics, at least, it also improves substantially over all other deep learning methods.</p>
             </div>
           </details>
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8l2 2 4-4M5 16l2 2 4-4M5 24l2 2 4-4" style="stroke: var(--accent)"/><path d="M15 8h12M15 16h12M15 24h12"/></svg>
               <span class="method-text"><span class="method-name">Rigorous evaluation with wide coverage across testing regimes</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>I appreciated their methodology in the way they evaluate: they were careful to properly hold out cell types, perturbations and multi-gene perturbations when fine-tuning, and they tested generalization across cell phenotypes, new perturbations and new patients/datasets, comparing against many of the available models. This type of rigorous evaluation, with wide coverage across testing regimes and across previous methods, is amazing.</p>
+              <p>The authors properly hold out cell types, perturbations and whole mechanisms of actions during fine-tuning, and they test generalization to new cell phenotypes, new perturbations and new patients/datasets, comparing against a wide range of existing models. Evaluation this rigorous, covering so many testing regimes and prior methods, is rare and genuinely valuable.</p>
             </div>
           </details>
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="18" width="10" height="9" rx="1.5"/><rect x="17" y="18" width="10" height="9" rx="1.5"/><rect x="11" y="6" width="10" height="9" rx="1.5" fill="currentColor" stroke="none" style="fill: var(--accent)"/></svg>
               <span class="method-text"><span class="method-name">Novel architectural additions</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>Bolting 20k dedicated gene tokens onto an LM vocabulary is a novel idea for adapting natural language models to the transcriptomics domain. Besides that, the residual modeling, alongside training on mixed natural language, chemical SMILES and gene perturbation data, seems a promising avenue for future scientific work in bringing LLMs into biology. And the model does not rely simply on “scaling up”, which has been debated as to whether it works at all.</p>
+              <p>Adding 20k dedicated gene tokens to an language model’s vocabulary is a novel way of adapting natural language models to the transcriptomics domain. Beyond that, the residual modeling, combined with training on a mix of natural language and gene perturbation data, looks like a promising direction for bringing LLMs into biology. Notably also, the model does not rely simply on “scaling up”, a strategy whose effectiveness is still debated.</p>
             </div>
           </details>
           <details class="method-card point-card">
             <summary>
+              <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 4h8M13 4v8L6 26h20L19 12V4"/><path d="M9 20h14l3 6H6z" fill="currentColor" stroke="none" style="fill: var(--accent)"/></svg>
               <span class="method-text"><span class="method-name">Wet lab experiment and open model</span></span>
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>I really appreciate that they made the model public and took the effort to try wet lab experiments, managing to find a drug that raised a tumour antigen and enhanced CAR T killing, which is very exciting!!</p>
+              <p>I really appreciate that the authors released the model publicly and went as far as wet lab validation, identifying a drug that raised tumour antigen expression and enhanced CAR T cell killing, which is very exciting!</p>
             </div>
           </details>
         </div>
 
         <h2>Conclusion</h2>
 
-        <p>Perturbation analysis is a rich field for ML methods, as it involves predicting how a cell’s gene expression shifts when subject to genetic perturbations, small-molecule drugs and cytokines, with the hope that this could help precision medicine and the development of new treatments. The effects of a perturbation depend on many factors, like cell type and state and microenvironment, and can have complex cascading effects which are not yet well understood. Whether deep learning methods beat simple baselines, and whether they can generalize well to unseen perturbations and unseen cell types, remain open questions.</p>
+        <p>Perturbation analysis involves predicting how a cell’s gene expression shifts when subjected to genetic perturbations, small-molecule drugs and cytokines. Understanding these responses is central to precision medicine and the development of new treatments. The impact of a perturbation depends on many factors, like cell type and microenvironment, and can have complex cascading effects which are not yet well understood. Although it is a field rich in ML methods, whether deep learning models beat simple baselines, and whether they can generalize well to unseen perturbations and unseen cell types, remain open questions.</p>
 
-        <p>CellGemma proposes a new method where an LLM is adapted for this task, to predict the gene-level effects of a wider range of perturbation types, and shows promising results on benchmark metrics but also in wet lab experiments, which is promising for finding better cancer therapies.</p>
+        <p>CellGemma tackles this by adapting a large language model to predict perturbation responses directly, showing promising results on benchmark metrics and in wet lab experiments. This makes it an exciting avenue for finding better cancer therapies.</p>
 
         <h3>Note</h3>
         <p>This text was largely inspired and written after reading “Predicting Transcriptional Responses to Diverse Perturbations with CellGemma” (<a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>). The diagrams were generated with Claude Code.</p>
