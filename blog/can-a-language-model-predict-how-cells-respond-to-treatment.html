@@ -601,52 +601,43 @@
         <p>Importantly, the model does not predict the full perturbed expression directly. Instead, it predicts the residual perturbation (after subtracting the empirical mean gene perturbation), to focus the model capacity on perturbation-specific genes that differ from shared population-level trends. They call the unperturbed cell expression plus the mean population gene shift the “mean-shift baseline”, which is what they are trying to beat. The mean population gene shift is computed, for example, on the same perturbation but different cell lines available in training if we test on a new cell line, or on the same cell but different perturbations available in training if we test on an unseen perturbation.</p>
 
         <figure class="diagram" aria-labelledby="fig-residual-cap">
-          <svg viewBox="0 0 480 240" role="img" aria-label="In expression space, a dashed arrow labelled mean shift goes from the control cell to the mean-shift baseline. From the baseline, three orange residual arrows of different lengths and directions go to three different clouds of perturbed cells, A, B and C, each landing inside its cloud.">
+          <svg viewBox="0 0 640 290" role="img" aria-label="In expression space, three control cells A, B and C each move by the same dashed mean-shift arrow to their own mean-shift baseline. From each baseline, an orange residual arrow of a different length and direction goes to the matching perturbed cell A, B or C.">
             <defs>
               <marker id="arrow-res-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker>
               <marker id="arrow-res-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-accent" d="M0 0 L10 5 L0 10 z"/></marker>
             </defs>
-            <text class="d-title" x="240" y="18" text-anchor="middle">prediction = baseline + residual</text>
-            <!-- perturbed cell populations -->
-            <circle class="d-stroke-muted d-dashed" fill="none" cx="420" cy="55" r="26"/>
-            <circle class="d-fill-muted" cx="409" cy="46" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="430" cy="48" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="427" cy="67" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="408" cy="63" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="435" cy="59" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-accent" cx="420" cy="55" r="5"/>
-            <circle class="d-stroke-muted d-dashed" fill="none" cx="390" cy="170" r="24"/>
-            <circle class="d-fill-muted" cx="379" cy="161" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="400" cy="163" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="397" cy="182" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="378" cy="178" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="405" cy="174" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-accent" cx="390" cy="170" r="5"/>
-            <circle class="d-stroke-muted d-dashed" fill="none" cx="205" cy="62" r="22"/>
-            <circle class="d-fill-muted" cx="194" cy="53" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="215" cy="55" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="212" cy="74" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="193" cy="70" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-fill-muted" cx="220" cy="66" r="2.2" style="opacity: 0.6"/>
-            <circle class="d-accent" cx="205" cy="62" r="5"/>
-            <!-- control and mean shift -->
-            <circle class="d-fill-muted" cx="60" cy="200" r="5"/>
-            <line class="d-stroke-muted d-dashed" x1="66.6" y1="197.7" x2="221.5" y2="143" marker-end="url(#arrow-res-muted)"/>
-            <!-- residuals -->
-            <line class="d-stroke-accent" x1="236.4" y1="137.1" x2="412.7" y2="58.3" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
-            <line class="d-stroke-accent" x1="236.9" y1="141.3" x2="382.1" y2="168.5" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
-            <line class="d-stroke-accent" x1="228" y1="133" x2="207.4" y2="69.6" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
-            <circle class="d-box-accent" cx="230" cy="140" r="6"/>
+            <text class="d-title" x="320" y="18" text-anchor="middle">prediction = baseline + residual</text>
+            <!-- control cells and the shared mean shift -->
+            <circle class="d-fill-muted" cx="70" cy="95" r="5"/>
+            <line class="d-stroke-muted d-dashed" x1="76.9" y1="94.0" x2="272.1" y2="66.1" marker-end="url(#arrow-res-muted)"/>
+            <circle class="d-fill-muted" cx="100" cy="165" r="5"/>
+            <line class="d-stroke-muted d-dashed" x1="106.9" y1="164.0" x2="302.1" y2="136.1" marker-end="url(#arrow-res-muted)"/>
+            <circle class="d-fill-muted" cx="60" cy="230" r="5"/>
+            <line class="d-stroke-muted d-dashed" x1="66.9" y1="229.0" x2="262.1" y2="201.1" marker-end="url(#arrow-res-muted)"/>
+            <!-- residuals to perturbed cells -->
+            <line class="d-stroke-accent" x1="286.9" y1="64.2" x2="413.1" y2="48.8" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
+            <line class="d-stroke-accent" x1="316.9" y1="136.3" x2="493.1" y2="168.7" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
+            <line class="d-stroke-accent" x1="266.2" y1="205.9" x2="238.8" y2="249.1" style="stroke-width: 2.5" marker-end="url(#arrow-res-accent)"/>
+            <circle class="d-box-accent" cx="280" cy="65" r="6"/>
+            <circle class="d-accent" cx="420" cy="48" r="5"/>
+            <circle class="d-box-accent" cx="310" cy="135" r="6"/>
+            <circle class="d-accent" cx="500" cy="170" r="5"/>
+            <circle class="d-box-accent" cx="270" cy="200" r="6"/>
+            <circle class="d-accent" cx="235" cy="255" r="5"/>
             <!-- labels -->
-            <text class="d-label" x="60" y="224" text-anchor="middle">control</text>
-            <text class="d-label" x="148" y="196" text-anchor="middle">mean shift</text>
-            <text class="d-label" x="232" y="168" text-anchor="middle">baseline</text>
-            <text class="d-label d-accent" x="312" y="86" text-anchor="middle">residuals</text>
-            <text class="d-label" x="420" y="98" text-anchor="middle">cells A</text>
-            <text class="d-label" x="390" y="211" text-anchor="middle">cells B</text>
-            <text class="d-label" x="176" y="66" text-anchor="end">cells C</text>
+            <text class="d-label" x="70" y="117" text-anchor="middle">control cell A</text>
+            <text class="d-label" x="100" y="187" text-anchor="middle">control cell B</text>
+            <text class="d-label" x="60" y="252" text-anchor="middle">control cell C</text>
+            <text class="d-label" x="205" y="141" text-anchor="middle">mean shift</text>
+            <text class="d-label" x="268" y="48" text-anchor="end">baseline A</text>
+            <text class="d-label" x="310" y="157" text-anchor="middle">baseline B</text>
+            <text class="d-label" x="284" y="216" text-anchor="start">baseline C</text>
+            <text class="d-label d-accent" x="420" y="140" text-anchor="middle">residuals</text>
+            <text class="d-label" x="432" y="52" text-anchor="start">perturbed cell A</text>
+            <text class="d-label" x="512" y="174" text-anchor="start">perturbed cell B</text>
+            <text class="d-label" x="235" y="277" text-anchor="middle">perturbed cell C</text>
           </svg>
-          <figcaption id="fig-residual-cap">CellGemma starts from the mean-shift baseline (the control cell moved by the mean population shift) and only predicts the residual on top of it. Different perturbed cells deviate from this shared trend in different ways, so their residuals can point in different directions and have very different magnitudes. Adapted from Figure M.1 (a) of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>.</figcaption>
+          <figcaption id="fig-residual-cap">CellGemma starts from the mean-shift baseline (each unperturbed control cell moved by the same mean population shift) and only predicts the residual on top of it. Different perturbed cells deviate from this shared trend in different ways, so their residuals can point in different directions and have different magnitudes. Adapted from Figure M.1 (a) of <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>.</figcaption>
         </figure>
 
         <p>Each fine-tuning example is a prompt to the model containing:</p>
@@ -668,82 +659,82 @@
 
         <figure>
           <a href="../img/blog/cellgemma-pearson-delta.png" target="_blank" rel="noopener"><img src="../img/blog/cellgemma-pearson-delta.png" alt="Heatmap of Pearson delta scores for CellGemma, TxPert, MLP, Rhaister, C2S-Scale 27B, GEARS, STATE-SE 600M, Tx1-3B and scGPT, plus the mean-shift baseline and an upper bound, across 32 settings grouped into drug, genetic, cytokine and clinical datasets, with bar charts of each method's Benchmark Score and Normalized Recovery. CellGemma scores highest, with a Benchmark Score of 0.426 and Normalized Recovery of 0.489, against 0.285 and 0.327 for the mean shift." width="2716" height="1152" loading="lazy"></a>
-          <figcaption>Pearson delta results of the various ML models across the 32 settings, with the aggregated Benchmark Score and Normalized Recovery on the right. Grey cells are settings a model cannot run on (architecture or modality mismatch). Figure 1 (b) from <a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>; click to enlarge.</figcaption>
+          <figcaption>Pearson delta results of the various ML models across the 32 settings, with the aggregated Benchmark Score and Normalized Recovery on the right. Grey cells are settings a model cannot run on because of an architecture or modality mismatch. Image taken from Figure 1 (b) in the CellGemma paper (<a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>).</figcaption>
         </figure>
 
         <p>Authors argue that population-mean baselines succeed in part because perturbations cause shared transcriptional programs across all cell states and environments, like cellular stress, which account for a portion of the expression change. However, they say the deviation of an individual cell’s response from the population mean is what is needed in therapeutic applications, because it shows the cell’s drug sensitivity or pathway activation.</p>
 
-        <p>Moreover, they take their method beyond the benchmark into a wet lab experiment, asking: can we make cancer cells that normally escape CAR T-cell detection (by not presenting antigens on their surface) become vulnerable to CAR T-cell attacks?</p>
+        <p>Moreover, they take their method beyond the benchmark into a wet lab experiment, asking: can we make cancer cells that normally hide from the immune system become visible to it again?</p>
 
-        <figure class="diagram" aria-labelledby="fig-immune-cap">
-          <svg viewBox="0 0 680 296" role="img" aria-label="Four panels with arrows between them. One: an antigen, drawn as a chain of three beads, above a virus or tumour cell. Two: the antigen loaded onto an MHC molecule that sits on the cell surface. Three: a T-cell reaching the displayed antigen with its receptor. Four: a CAR T-cell whose engineered receptor binds GPNMB antigens on a tumour cell directly. Below, a band shows a tumour cell with no antigen on its surface, which a T-cell cannot detect.">
-            <defs>
-              <marker id="arrow-im" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker>
-            </defs>
-            <rect class="d-box" x="8" y="30" width="148" height="200" rx="8"/>
-            <text class="d-label d-strong" x="82.0" y="50" text-anchor="middle">1. Antigen</text>
-            <line class="d-stroke-accent" x1="70" y1="84" x2="82" y2="78"/>
-            <line class="d-stroke-accent" x1="82" y1="78" x2="94" y2="84"/>
-            <circle class="d-accent" cx="70" cy="84" r="5"/>
-            <circle class="d-accent" cx="82" cy="78" r="5"/>
-            <circle class="d-accent" cx="94" cy="84" r="5"/>
-            <circle class="d-box-alt" cx="82" cy="122" r="22"/>
-            <text class="d-label" x="82" y="158" text-anchor="middle" style="font-size:11px">virus / tumour cell</text>
-            <text class="d-label" x="82.0" y="176" text-anchor="middle" style="font-size:11.5px">a protein fragment the</text>
-            <text class="d-label" x="82.0" y="191" text-anchor="middle" style="font-size:11.5px">immune system can</text>
-            <text class="d-label" x="82.0" y="206" text-anchor="middle" style="font-size:11.5px">recognise</text>
-            <line class="d-stroke-muted" x1="160" y1="120" x2="174" y2="120" marker-end="url(#arrow-im)"/>
-            <rect class="d-box" x="180" y="30" width="148" height="200" rx="8"/>
-            <text class="d-label d-strong" x="254.0" y="50" text-anchor="middle">2. Presented</text>
-            <circle class="d-accent" cx="254" cy="80" r="5"/>
-            <path class="d-stroke-muted" fill="none" d="M246 94 L250 86 L258 86 L262 94"/>
-            <line class="d-stroke-muted" x1="254" y1="94" x2="254" y2="106"/>
-            <circle class="d-box" cx="254" cy="130" r="24"/>
-            <text class="d-label" x="272" y="92" style="font-size:11px">MHC</text>
-            <text class="d-label" x="254.0" y="176" text-anchor="middle" style="font-size:11.5px">loaded onto an MHC</text>
-            <text class="d-label" x="254.0" y="191" text-anchor="middle" style="font-size:11.5px">molecule that travels to</text>
-            <text class="d-label" x="254.0" y="206" text-anchor="middle" style="font-size:11.5px">the cell surface</text>
-            <line class="d-stroke-muted" x1="332" y1="120" x2="346" y2="120" marker-end="url(#arrow-im)"/>
-            <rect class="d-box" x="352" y="30" width="148" height="200" rx="8"/>
-            <text class="d-label d-strong" x="426.0" y="50" text-anchor="middle">3. T-cell inspects</text>
-            <circle class="d-accent" cx="400" cy="86" r="5"/>
-            <path class="d-stroke-muted" fill="none" d="M392 100 L396 92 L404 92 L408 100"/>
-            <line class="d-stroke-muted" x1="400" y1="100" x2="400" y2="112"/>
-            <circle class="d-box" cx="400" cy="134" r="22"/>
-            <line class="d-stroke-accent" x1="440" y1="98" x2="410" y2="88"/>
-            <circle class="d-box-accent" cx="458" cy="106" r="19"/>
-            <text class="d-label" x="458" y="110" text-anchor="middle" style="font-size:10.5px">T-cell</text>
-            <text class="d-label" x="426.0" y="176" text-anchor="middle" style="font-size:11.5px">T-cells scan these</text>
-            <text class="d-label" x="426.0" y="191" text-anchor="middle" style="font-size:11.5px">complexes and respond to</text>
-            <text class="d-label" x="426.0" y="206" text-anchor="middle" style="font-size:11.5px">the ones they recognise</text>
-            <line class="d-stroke-muted" x1="504" y1="120" x2="518" y2="120" marker-end="url(#arrow-im)"/>
-            <rect class="d-box" x="524" y="30" width="148" height="200" rx="8"/>
-            <text class="d-label d-strong" x="598.0" y="50" text-anchor="middle">4. CAR T-cell</text>
-            <circle class="d-box" cx="572" cy="134" r="22"/>
-            <circle class="d-accent" cx="556" cy="120" r="4.5"/>
-            <circle class="d-accent" cx="572" cy="112" r="4.5"/>
-            <circle class="d-accent" cx="588" cy="120" r="4.5"/>
-            <text class="d-label d-accent" x="572" y="162" text-anchor="middle" style="font-size:11px">GPNMB</text>
-            <line class="d-stroke-accent" x1="618" y1="104" x2="594" y2="114" style="stroke-width:2.5"/>
-            <circle class="d-box-accent" cx="634" cy="96" r="18"/>
-            <text class="d-label" x="634" y="100" text-anchor="middle" style="font-size:10.5px">CAR</text>
-            <text class="d-label" x="598.0" y="176" text-anchor="middle" style="font-size:11.5px">engineered to bind one</text>
-            <text class="d-label" x="598.0" y="191" text-anchor="middle" style="font-size:11.5px">chosen antigen directly</text>
-            <text class="d-label" x="598.0" y="206" text-anchor="middle" style="font-size:11.5px">(here GPNMB)</text>
-            <rect class="d-band" x="8" y="242" width="664" height="46" rx="8"/>
-            <circle class="d-box-alt" cx="44" cy="265" r="15"/>
-            <line class="d-stroke-muted d-dashed" x1="64" y1="265" x2="98" y2="265"/>
-            <line class="d-stroke-muted" x1="75" y1="258" x2="87" y2="272"/>
-            <line class="d-stroke-muted" x1="87" y1="258" x2="75" y2="272"/>
-            <circle class="d-box-accent" cx="118" cy="265" r="15"/>
-            <text class="d-label" x="146" y="261" style="font-size:11.5px">A tumour cell that stops presenting antigens shows nothing for a T-cell to<tspan x="146" dy="15">recognise, so it escapes detection — the problem the experiment targets.</tspan></text>
+        <figure class="diagram">
+          <svg viewBox="0 0 680 426" role="img" aria-label="Four panels with arrows between them. One: a tumour cell with three antigens, each drawn as a chain of three beads, on its surface. Two: one antigen loaded onto an MHC molecule at the cell surface. Three: a T-cell reaching that antigen-MHC complex with its receptor. Four: a CAR T-cell binding a GPNMB antigen on the tumour surface directly. Below, a band shows a tumour cell with no antigens and a crossed-out link to a T-cell.">
+            <defs><marker id="arrow-im" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-fill-muted" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <rect class="d-box" x="8" y="8" width="148" height="278" rx="8"/>
+            <line class="d-stroke-muted" x1="160" y1="104" x2="174" y2="104" marker-end="url(#arrow-im)"/>
+            <circle class="d-box-alt" style="stroke-dasharray:none" cx="62.0" cy="104.0" r="32"/>
+            <text class="d-label" x="62.0" y="103.0" text-anchor="middle" style="font-size:10.5px">tumour<tspan x="62.0" dy="12">cell</tspan></text>
+            <g transform="translate(84.6 81.4) rotate(45)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
+            <g transform="translate(31.9 93.1) rotate(-70)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
+            <g transform="translate(72.9 134.1) rotate(160)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
+            <text class="d-label" x="101.4" y="80.6" style="font-size:10.5px">antigen</text>
+            <text class="d-label" x="82" y="164" text-anchor="middle" style="font-size:11.5px">An antigen is a protein</text>
+            <text class="d-label" x="82" y="179" text-anchor="middle" style="font-size:11.5px">fragment the immune</text>
+            <text class="d-label" x="82" y="194" text-anchor="middle" style="font-size:11.5px">system can recognise to</text>
+            <text class="d-label" x="82" y="209" text-anchor="middle" style="font-size:11.5px">distinguish different</text>
+            <text class="d-label" x="82" y="224" text-anchor="middle" style="font-size:11.5px">target cells.</text>
+            <rect class="d-box" x="180" y="8" width="148" height="278" rx="8"/>
+            <line class="d-stroke-muted" x1="332" y1="104" x2="346" y2="104" marker-end="url(#arrow-im)"/>
+            <circle class="d-box-alt" style="stroke-dasharray:none" cx="234.0" cy="104.0" r="32"/>
+            <g transform="translate(256.6 81.4) rotate(45)"><line class="d-stroke-muted" x1="0" y1="0" x2="0" y2="-5"/><path class="d-stroke-muted" fill="none" d="M-11 -14 L-7 -5 L7 -5 L11 -14"/></g>
+            <g transform="translate(256.6 81.4) rotate(45)"><path class="d-stroke-accent" fill="none" d="M-8 -9 L0 -14 L8 -9"/><circle class="d-accent" cx="-8" cy="-9" r="4"/><circle class="d-accent" cx="0" cy="-14" r="4"/><circle class="d-accent" cx="8" cy="-9" r="4"/></g>
+            <text class="d-label" x="275.9" y="84.1" style="font-size:10.5px">MHC</text>
+            <text class="d-label" x="254" y="164" text-anchor="middle" style="font-size:11.5px">A cell can display these</text>
+            <text class="d-label" x="254" y="179" text-anchor="middle" style="font-size:11.5px">antigens on its surface</text>
+            <text class="d-label" x="254" y="194" text-anchor="middle" style="font-size:11.5px">by, for example, loading</text>
+            <text class="d-label" x="254" y="209" text-anchor="middle" style="font-size:11.5px">them onto special</text>
+            <text class="d-label" x="254" y="224" text-anchor="middle" style="font-size:11.5px">proteins called MHC</text>
+            <text class="d-label" x="254" y="239" text-anchor="middle" style="font-size:11.5px">molecules, travelling to</text>
+            <text class="d-label" x="254" y="254" text-anchor="middle" style="font-size:11.5px">the cell surface within</text>
+            <text class="d-label" x="254" y="269" text-anchor="middle" style="font-size:11.5px">this complex.</text>
+            <rect class="d-box" x="352" y="8" width="148" height="278" rx="8"/>
+            <line class="d-stroke-muted" x1="504" y1="104" x2="518" y2="104" marker-end="url(#arrow-im)"/>
+            <circle class="d-box-alt" style="stroke-dasharray:none" cx="406.0" cy="104.0" r="32"/>
+            <g transform="translate(428.6 81.4) rotate(45)"><line class="d-stroke-muted" x1="0" y1="0" x2="0" y2="-5"/><path class="d-stroke-muted" fill="none" d="M-11 -14 L-7 -5 L7 -5 L11 -14"/></g>
+            <g transform="translate(428.6 81.4) rotate(45)"><path class="d-stroke-accent" fill="none" d="M-8 -9 L0 -14 L8 -9"/><circle class="d-accent" cx="-8" cy="-9" r="4"/><circle class="d-accent" cx="0" cy="-14" r="4"/><circle class="d-accent" cx="8" cy="-9" r="4"/></g>
+            <line class="d-stroke-accent" style="stroke-width:2.5" x1="454.1" y1="55.9" x2="445.6" y2="64.4"/>
+            <circle class="d-box-accent" cx="466.8" cy="43.2" r="18"/>
+            <text class="d-label" x="466.8" y="46.7" text-anchor="middle" style="font-size:10px">T-cell</text>
+            <text class="d-label" x="426" y="164" text-anchor="middle" style="font-size:11.5px">T-cells, a type of white</text>
+            <text class="d-label" x="426" y="179" text-anchor="middle" style="font-size:11.5px">blood cell central to</text>
+            <text class="d-label" x="426" y="194" text-anchor="middle" style="font-size:11.5px">adaptive immunity, scan</text>
+            <text class="d-label" x="426" y="209" text-anchor="middle" style="font-size:11.5px">these complexes and</text>
+            <text class="d-label" x="426" y="224" text-anchor="middle" style="font-size:11.5px">respond to the ones they</text>
+            <text class="d-label" x="426" y="239" text-anchor="middle" style="font-size:11.5px">recognise.</text>
+            <rect class="d-box" x="524" y="8" width="148" height="278" rx="8"/>
+            <circle class="d-box-alt" style="stroke-dasharray:none" cx="578.0" cy="104.0" r="32"/>
+            <g transform="translate(600.6 81.4) rotate(45)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
+            <g transform="translate(547.9 93.1) rotate(-70)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
+            <g transform="translate(588.9 134.1) rotate(160)"><path class="d-stroke-accent" fill="none" d="M-8 -5 L0 -10 L8 -5"/><circle class="d-accent" cx="-8" cy="-5" r="4"/><circle class="d-accent" cx="0" cy="-10" r="4"/><circle class="d-accent" cx="8" cy="-5" r="4"/></g>
+            <line class="d-stroke-accent" style="stroke-width:2.5" x1="626.1" y1="55.9" x2="610.5" y2="71.5"/>
+            <circle class="d-box-accent" cx="638.8" cy="43.2" r="18"/>
+            <text class="d-label" x="638.8" y="41.2" text-anchor="middle" style="font-size:10px">CAR</text>
+            <text class="d-label" x="638.8" y="52.2" text-anchor="middle" style="font-size:10px">T-cell</text>
+            <text class="d-label d-accent" x="617.4" y="82.6" style="font-size:10.5px">GPNMB</text>
+            <text class="d-label" x="598" y="164" text-anchor="middle" style="font-size:11.5px">CAR T-cells are</text>
+            <text class="d-label" x="598" y="179" text-anchor="middle" style="font-size:11.5px">engineered to bind one</text>
+            <text class="d-label" x="598" y="194" text-anchor="middle" style="font-size:11.5px">chosen antigen directly,</text>
+            <text class="d-label" x="598" y="209" text-anchor="middle" style="font-size:11.5px">here GPNMB.</text>
+            <rect class="d-band" x="8" y="298" width="664" height="124" rx="8"/>
+            <circle class="d-box-alt" style="stroke-dasharray:none" cx="62.0" cy="386.0" r="32"/>
+            <circle class="d-box-accent" cx="122.8" cy="325.2" r="18"/>
+            <text class="d-label" x="122.8" y="328.7" text-anchor="middle" style="font-size:10px">T-cell</text>
+            <line class="d-stroke-muted d-dashed" x1="110.1" y1="337.9" x2="86.0" y2="362.0"/>
+            <path class="d-stroke-accent" style="stroke-width:2.5;stroke-linecap:round" d="M92.1 343.9 L104.1 355.9 M104.1 343.9 L92.1 355.9"/>
+            <text class="d-label" x="176" y="350" style="font-size:11.5px">A tumour cell that stops presenting antigens shows nothing for a T-cell to recognise, so the<tspan x="176" dy="15">link between them is broken and the cell escapes detection. This is the problem the<tspan x="176" dy="15">experiment targets.</tspan></tspan></text>
           </svg>
-          <figcaption id="fig-immune-cap">How a cell shows what is inside it. An antigen is loaded onto an MHC molecule, which carries it to the cell surface, where T-cells inspect it. A CAR T-cell skips this route: it is engineered to bind one chosen surface antigen directly.</figcaption>
         </figure>
 
-        <p>For context, an antigen is a molecule or molecular structure (often proteins or fragments of proteins, i.e. peptides) that the immune system can specifically recognize, to distinguish between different biological targets (e.g. a protein found on the surface of a virus, or a protein produced by a cancer cell). A cell can display these antigens on its surface (e.g. by loading them onto special proteins called MHC molecules, with these complexes then travelling to the cell surface) such that <span class="term" tabindex="0" aria-describedby="tip-tcells">T-cells<span class="term-tip" role="tooltip" id="tip-tcells"><strong>T-cells:</strong> A type of white blood cell (lymphocyte) central to adaptive immunity, produced from stem cells in the bone marrow and matured in the thymus. CD8+ cytotoxic T-cells identify and remove abnormal cells, whereas CD4+ helper T-cells release cytokines that activate and regulate other immune cells.</span></span> can inspect them.</p>
-
-        <p>Coming back, authors propose a new way to increase the expression of the GPNMB antigen on the surface of tumor cells. Using CellGemma, they searched nearly 20,000 human genes they could intervene on and 15,000 chemical drugs, and found a promising candidate, NVP-BHG712, which they then tested in the lab. It raised surface GPNMB across all three thyroid cancer cell lines they tried, and enhanced CAR T-cell killing in two of them (B-CPAP and IHH-4).</p>
+        <p>The authors propose a new way to increase the expression of the GPNMB antigen on the surface of tumor cells. Using CellGemma, they searched nearly 20,000 human genes they could intervene on and 15,000 chemical drugs, and found a promising candidate, NVP-BHG712, which they then tested in the lab. It raised surface GPNMB across all three thyroid cancer cell lines they tried, and enhanced CAR T-cell killing in two of them (B-CPAP and IHH-4).</p>
 
         <p>They show this as a proof of concept of how foundation models can be used to conduct virtual perturbation screens and prioritize experimentally testable hypotheses in cancer biology.</p>
 
