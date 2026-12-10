@@ -145,7 +145,7 @@
   // ── Likes & comments on blog posts (giscus, backed by GitHub Discussions in ipopx/blog-comments) ──
   // Custom themes (blog/giscus-*.css) keep only the reactions and hide comments.
   function giscusTheme(mode) {
-    return location.origin + '/blog/giscus-' + (mode === 'dark' ? 'dark' : 'light') + '.css?v=2';
+    return location.origin + '/blog/giscus-' + (mode === 'dark' ? 'dark' : 'light') + '.css?v=3';
   }
   var giscusBox = document.getElementById('giscus');
   if (giscusBox) {
@@ -169,6 +169,12 @@
     gs.crossOrigin = 'anonymous';
     Object.keys(cfg).forEach(function (k) { gs.setAttribute(k, cfg[k]); });
     giscusBox.appendChild(gs);
+    // Reserve only the reactions row on the page; the frame itself is taller (blog.css)
+    // so the emoji picker opens over the blank space below instead of pushing content down.
+    window.addEventListener('message', function (e) {
+      var h = e.origin === 'https://giscus.app' && e.data && e.data.giscus && e.data.giscus.resizeHeight;
+      if (h) giscusBox.style.setProperty('--gsc-h', h + 'px');
+    });
     // giscus titles its iframe "Comments", which shows as a hover tooltip.
     new MutationObserver(function (_, obs) {
       var f = giscusBox.querySelector('iframe.giscus-frame');

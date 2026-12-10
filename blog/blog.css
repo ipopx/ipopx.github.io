@@ -304,3 +304,8 @@
 
 /* ── Reactions (giscus) ── */
 .post-comments { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+/* The giscus frame floats: the page reserves only the reactions row (--gsc-h, set from
+   giscus' resize messages), and the frame extends over the space below so the emoji
+   picker can open without pushing the footer down. */
+#giscus { position: relative; z-index: 5; height: var(--gsc-h, 44px); }
+#giscus iframe.giscus-frame { position: absolute; top: 0; left: 0; width: 100%; height: calc(var(--gsc-h, 44px) + 130px) !important; }
