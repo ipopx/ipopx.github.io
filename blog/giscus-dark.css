@@ -1,0 +1,24 @@
+/* Giscus theme for blog posts (dark): reactions only, comments hidden. Loaded inside the giscus iframe. */
+@import url("https://giscus.app/themes/dark.css");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap");
+
+main {
+  --color-fg-default: #ece6da;
+  --color-fg-muted: #a89f90;
+  --color-accent-fg: #e8865f;
+  --color-border-default: #352f28;
+  --color-canvas-overlay: #23201c;
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+}
+
+/* No comments: hide the whole comments block */
+.gsc-comments { display: none !important; }
+
+/* Count and reaction buttons on one line, left-aligned */
+.gsc-reactions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+.gsc-reactions-count { margin: 0 !important; font-size: 1.05rem; font-weight: 600; color: #ece6da; }
+.gsc-reactions-count a { color: #ece6da !important; }
+.gsc-reactions > div { flex: 0 1 auto !important; justify-content: flex-start !important; margin-top: 0 !important; }
+
+/* Leave room for the emoji picker while it is open, so the iframe does not clip it */
+.gsc-main:has(.gsc-reactions-menu[open]) { padding-bottom: 150px; }

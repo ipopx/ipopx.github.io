@@ -302,6 +302,5 @@
 /* Full-width text dropdowns (e.g. critique section) */
 .point-list { display: flex; flex-direction: column; gap: 0.6rem; }
 
-/* ── Likes & comments (giscus) ── */
+/* ── Reactions (giscus) ── */
 .post-comments { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-.post-comments h2 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 1rem; }
