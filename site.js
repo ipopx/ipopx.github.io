@@ -145,7 +145,7 @@
   // ── Likes & comments on blog posts (giscus, backed by GitHub Discussions in ipopx/blog-comments) ──
   // Custom themes (blog/giscus-*.css) keep only the reactions and hide comments.
   function giscusTheme(mode) {
-    return location.origin + '/blog/giscus-' + (mode === 'dark' ? 'dark' : 'light') + '.css';
+    return location.origin + '/blog/giscus-' + (mode === 'dark' ? 'dark' : 'light') + '.css?v=2';
   }
   var giscusBox = document.getElementById('giscus');
   if (giscusBox) {

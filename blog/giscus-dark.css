@@ -22,3 +22,13 @@ main {
 
 /* Leave room for the emoji picker while it is open, so the iframe does not clip it */
 .gsc-main:has(.gsc-reactions-menu[open]) { padding-bottom: 150px; }
+
+/* Emoji picker: keep only 👍 👎 🚀 👀 (giscus order: 👍 👎 😄 🎉 😕 ❤️ 🚀 👀) */
+.gsc-reactions-popover .gsc-emoji-button:nth-child(3),
+.gsc-reactions-popover .gsc-emoji-button:nth-child(4),
+.gsc-reactions-popover .gsc-emoji-button:nth-child(5),
+.gsc-reactions-popover .gsc-emoji-button:nth-child(6) { display: none !important; }
+
+/* Picker header (signed in): always "Pick your reaction", never the hovered emoji's name */
+.gsc-reactions-popover > p.whitespace-nowrap { font-size: 0; }
+.gsc-reactions-popover > p.whitespace-nowrap::after { content: "Pick your reaction"; font-size: 14px; }
