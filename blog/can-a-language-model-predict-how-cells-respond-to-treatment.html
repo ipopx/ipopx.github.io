@@ -62,7 +62,7 @@
 
       <div class="post-body">
         <h2>Introduction to perturbation analysis</h2>
-        <p>Understanding how human cells respond to different treatments is an important step towards discovering and developing effective therapies. One way to study these responses is by examining the change in gene activity. By observing which genes become more or less active, we can gain insights into a treatment's effects and assess whether they are beneficial or potentially harmful.</p>
+        <p>Understanding how human cells respond to different treatments is an important step towards discovering and developing effective therapies. One way to study treatment responses is by examining the change in gene activity they produce. By observing which genes become more or less active, we can gain insights into their effects and assess whether they are beneficial or potentially harmful.</p>
         <p>This is the goal of perturbation analysis in <span class="term" tabindex="0" aria-describedby="tip-transcriptomics">transcriptomics<span class="term-tip" role="tooltip" id="tip-transcriptomics"><strong>Transcriptomics:</strong> The study of RNA molecules in a cell or tissue, whose levels and composition change over time, to identify which genes are active and measure their level of activity.</span></span>: understanding how interventions, such as drugs or other treatments, influence gene activity and affect cells.</p>
         <figure class="diagram" aria-labelledby="fig-perturb-cap">
           <svg viewBox="0 0 640 236" role="img" aria-label="A perturbation example with five genes, each shown as a square whose colour intensity reflects how active the gene is. Two interventions target genes 2 and 3. Afterwards gene 2 is strongly up and gene 3 strongly down, but gene 1 and gene 5 also go up, while gene 4 is unchanged.">
@@ -101,9 +101,9 @@
             <rect class="d-lvl3" x="530" y="215" width="16" height="16" rx="3"/>
             <text class="d-label" x="554" y="227">more active</text>
           </svg>
-          <figcaption id="fig-perturb-cap">A perturbation example: even though interventions only hit genes 2 and 3 directly, the effect spreads through other genes making them less or more active.</figcaption>
+          <figcaption id="fig-perturb-cap">A perturbation example: even though interventions only hit two genes directly, the effect spreads, making other genes less or more active too.</figcaption>
         </figure>
-        <p>Recently, a growing number of ML models have tackled the problem of perturbation analysis. Such predictive models matter in two ways: for the treatments we already administer, they can help decide which gene targets to prioritize, and for new treatments, they can point to which new drugs are most promising to try. This is especially valuable given that around 90% of clinical candidates fail during trials.</p>
+        <p>Recently, a growing number of ML models have tackled the problem of perturbation analysis. Such predictive models matter in two ways: for the treatments we already administer, they can help us decide which gene targets to prioritize, and for new treatments, they can point us to which new drugs are most promising to try. This is especially valuable given that around 90% of clinical candidates fail during trials.</p>
         <p>Perturbation analysis is a particularly challenging task, as the downstream effect of a treatment depends on:</p>
 
         <figure class="method-grid-figure" aria-label="What the effect of a treatment depends on">
@@ -168,7 +168,7 @@
           </ul>
         </figure>
 
-        <p>Moreover, replicate perturbation experiments might have low agreement, making even the ground truth measurement “noisy”. Another complexity of the task is that we would like a predictive model to extend beyond conditions encountered in available training datasets to unobserved perturbations and cell contexts, to enable novel treatment discoveries.</p>
+        <p>Moreover, replicate perturbation experiments might have low agreement, making even the ground truth measurement “noisy”. Another complexity of the task is that we would like a predictive model to extend beyond conditions encountered in available training datasets to unobserved perturbations and cell contexts, enabling novel treatment discoveries.</p>
         <p>The types of cell perturbations that can be investigated include:</p>
 
         <figure class="method-grid-figure" aria-label="Types of cell perturbations">
@@ -313,7 +313,7 @@
                   </div>
                   <div class="mc-part mc-fix">
                     <span class="mc-label">Do these methods go OOD?</span>
-                    <p>These methods have limited generalization, and the scGen authors do note in their paper that the model is not expected to be predictive beyond the domain of the training data. CPA tries to go out of distribution by allowing unseen doses and unseen drug combinations, as long as the individual drugs have been seen before, and chemCPA aims at genuinely new molecules by going through their chemistry.</p>
+                    <p>These methods have limited generalization, and the scGen authors do note in their paper that the model is not expected to be predictive beyond the domain of the training data. CPA tries to go out of distribution by allowing unseen doses and unseen drug combinations, as long as the individual drugs have been seen before, and chemCPA aims at genuinely new molecules by utilizing their chemistry.</p>
                   </div>
                 </div>
               </details>
@@ -376,16 +376,16 @@
                 <div class="method-body">
                   <div class="mc-part mc-context">
                     <span class="mc-label">Examples</span>
-                    <p>scGPT (<a class="cite" href="#ref-cui2024">Cui et al., 2024</a>), Geneformer (<a class="cite" href="#ref-theodoris2023">Theodoris et al., 2023</a>) and scFoundation (<a class="cite" href="#ref-hao2024">Hao et al., 2024</a>), and more recently cell-set models like STATE (<a class="cite" href="#ref-adduri2026">Adduri et al., 2026</a>), which predict at the level of a whole set of cells rather than one cell at a time</p>
+                    <p>scGPT (<a class="cite" href="#ref-cui2024">Cui et al., 2024</a>), Geneformer (<a class="cite" href="#ref-theodoris2023">Theodoris et al., 2023</a>) and scFoundation (<a class="cite" href="#ref-hao2024">Hao et al., 2024</a>), and more recently STATE-SE (<a class="cite" href="#ref-adduri2026">Adduri et al., 2026</a>)</p>
                   </div>
                   <div class="mc-part mc-context">
                     <span class="mc-label">Architecture</span>
-                    <p>They learn general-purpose gene and cell representations with a transformer architecture, pretrained on large-scale single-cell data with a self-supervised masked reconstruction task: masking genes, or their expression values, or their position in a ranking, and predicting them back.</p>
+                    <p>They learn general-purpose gene and cell representations with a transformer architecture, pretrained on large-scale single-cell data with a self-supervised masked reconstruction task: masking genes, their expression values, or their position in a ranking, and predicting them back.</p>
                     <p>For these models, perturbation prediction is a downstream task, not their original sole purpose, so it needs fine-tuning on control/perturbed expression data. The perturbation is expressed as a change in the cell representation, which can be decoded back into the original gene expression space either through the model's own decoder or through an attached regression head.</p>
                   </div>
                   <div class="mc-part mc-fix">
                     <span class="mc-label">Do these methods go OOD?</span>
-                    <p>The evidence is mixed, and this is where most of the criticism has landed: zero-shot evaluations find their representations often do not beat much simpler baselines (<a class="cite" href="#ref-kedzierska2025">Kedzierska et al., 2025</a>). Their coverage is also restricted by the vocabulary they were pretrained with — scGPT, for instance, needs the perturbation to be on a gene target it already knows, so it cannot be pointed at an arbitrary drug.</p>
+                    <p>The evidence is mostly mixed, as it seems that when fine-tuned for perturbation prediction, scFMs generally fail to beat simple linear baselines on unseen perturbations (<a class="cite" href="#ref-ahlmanneltze2025">Ahlmann-Eltze et al., 2025</a>), and also struggle under distribution shift (<a class="cite" href="#ref-wenteler2025">Wenteler et al., 2025</a>). Their coverage is also limited by their pretraining vocabulary: scGPT, for instance, needs the perturbation to be on a gene target it already knows, so it cannot be pointed at an arbitrary drug.</p>
                   </div>
                 </div>
               </details>
@@ -417,7 +417,7 @@
               <details class="method-card">
                 <summary>
                   <svg class="method-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 8C14 15 16 17 23 18C16 19 14 21 13 28C12 21 10 19 3 18C10 17 12 15 13 8Z" fill="currentColor" stroke="none" style="fill: var(--accent)"/><path d="M24 3C24.5 6.5 25.5 7.5 29 8C25.5 8.5 24.5 9.5 24 13C23.5 9.5 22.5 8.5 19 8C22.5 7.5 23.5 6.5 24 3Z"/></svg>
-                  <span class="method-text"><span class="method-name">Generative models</span><span class="method-desc">Iteratively refining a perturbed profile conditioned on the cell and perturbationcontext</span></span>
+                  <span class="method-text"><span class="method-name">Generative models</span><span class="method-desc">Iteratively refining a perturbed profile conditioned on the cell and perturbation context</span></span>
                   <span class="method-toggle" aria-hidden="true"></span>
                 </summary>
                 <div class="method-body">
@@ -427,7 +427,7 @@
                   </div>
                   <div class="mc-part mc-context">
                     <span class="mc-label">Architecture</span>
-                    <p>Given a source cell’s gene expression, its state, perturbation information and other biological priors, a transformer-based generative model iteratively refines the perturbed gene expression. Instead of one point prediction per cell, the aim is to generate the distribution of responses, including how perturbations reshape whole cellular trajectories.</p>
+                    <p>Given a source cell’s gene expression, its state, perturbation information and other biological priors, a transformer-based generative model iteratively refines the perturbed gene expression. Instead of one point prediction per cell, the aim is to generate the distribution of possible responses, and retrace how perturbations reshape whole cellular trajectories.</p>
                   </div>
                   <div class="mc-part mc-fix">
                     <span class="mc-label">Do these methods go OOD?</span>
@@ -450,11 +450,11 @@
                   </div>
                   <div class="mc-part mc-context">
                     <span class="mc-label">Architecture</span>
-                    <p>It computes aggregated perturbation statistics on the training data, such as log-fold changes and expression differences relative to controls, and splits them into a shared perturbation effect and a cell-type specific effect. It then predicts perturbation-response statistics for previously unseen combinations of cell contexts and perturbations, using ridge regression where coverage allows. </p>
+                    <p>It computes aggregated perturbation statistics on the training data, such as log-fold changes in expression relative to unperturbed cells, and splits them into shared perturbation effects and cell-type specific effects. It then predicts perturbation-response statistics for previously unseen combinations of cell contexts and perturbations, using ridge regression where coverage allows. </p>
                   </div>
                   <div class="mc-part mc-fix">
                     <span class="mc-label">Do these methods go OOD?</span>
-                    <p>It can generalize to new cell-context and perturbation pairs, and even unseen cell lines, but not on perturbations that werenever observed in training, since there is no statistic to start from.</p>
+                    <p>It can generalize to new cell-context and perturbation pairs, and even unseen cell lines, but not to perturbations that were never observed in training, since there is no statistic to start from.</p>
                   </div>
                 </div>
               </details>
@@ -464,7 +464,7 @@
 
         <p>It has been a recurring debate these past years, in the space of single-cell foundation models and perturbation analysis, whether deep learning methods beat simple baselines or not. Some claim that deep learning does not consistently outperform linear models (<a class="cite" href="#ref-ahlmanneltze2025">Ahlmann-Eltze et al., 2025</a>; <a class="cite" href="#ref-kernfeld2024">Kernfeld et al., 2024</a>) and that foundation model embeddings do not reliably surpass PCA (<a class="cite" href="#ref-bendidi2024">Bendidi et al., 2024</a>). Others have (passive-aggressively) responded to these claims, saying the metrics were badly chosen and that deep learning does bring tangible improvements (<a class="cite" href="#ref-cole2026">Cole et al., 2026</a>; <a class="cite" href="#ref-miller2025">Miller et al., 2025</a>).</p>
 
-        <p>Other questions remain open and actively investigated: in such a biological task, where does predictive performance come from — is it from training data scale and diversity, domain-specific inductive biases, or model capacity? There have been studies questioning whether pretraining on such large datasets is even helpful at all, and whether these models learn useful biology — for example, it seems single-cell foundation models struggle in zero-shot settings (<a class="cite" href="#ref-kedzierska2025">Kedzierska et al., 2025</a>).</p>
+        <p>Other questions remain open and actively investigated: in such a biological task, where does predictive performance come from — is it from training data scale and diversity, domain-specific inductive biases, or model capacity? There have been studies questioning whether pretraining on such large datasets is even helpful at all, and whether these models learn useful biology, as it seems single-cell foundation models struggle in zero-shot settings (<a class="cite" href="#ref-kedzierska2025">Kedzierska et al., 2025</a>).</p>
 
         <figure class="diagram" aria-labelledby="fig-drivers-cap">
           <svg viewBox="0 0 640 200" role="img" aria-label="Three possible sources of predictive performance, side by side: training data (a stack of expression tables, for scale and diversity), inductive biases (a small gene network, for built-in biological knowledge), and model capacity (a neural network, for the number of parameters).">
@@ -587,18 +587,18 @@
             <text class="d-title" x="532" y="166" text-anchor="middle">Model capacity</text>
             <text class="d-label" x="532" y="184" text-anchor="middle">number of parameters</text>
           </svg>
-          <figcaption id="fig-drivers-cap">Three candidate sources of predictive performance. Which one actually drives it?</figcaption>
+          <figcaption id="fig-drivers-cap">There has been a recurring debate on which one of these three sources drives predictive performance.</figcaption>
         </figure>
 
         <p>Within this landscape, CellGemma (<a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>) is a paper released recently by Google DeepMind, together with the University of Pennsylvania, introducing a new adapted language model tackling perturbation analysis. They are making the model open, with weights and inference code available to the scientific community. Unlike prior approaches, which have generally been restricted to one or two perturbation types (mostly gene perturbations and cytokines) across a narrow range of cell lines, CellGemma trains on wider and more diverse data while also providing wider coverage, tackling small-molecule drugs and clinical treatments as perturbations too.</p>
 
         <h2>CellGemma architecture</h2>
 
-        <p>CellGemma is a language model built on the Gemma 4 E4B backbone architecture. Its first technical addition is introducing new tokens for 20k genes in its vocabulary, on top of its usual natural language word tokens. The encoding and decoding of these gene token embeddings are learnt through an extensive pretraining stage, on 10 biological tasks over 445 million cells.</p>
+        <p>CellGemma is a language model built on the Gemma 4 E4B backbone architecture. Its first technical addition is introducing 20k new tokens for genes in its vocabulary, on top of its usual natural language word tokens. The encoding and decoding of these gene token embeddings are learnt through an extensive pretraining stage, on 10 biological tasks over 445 million cells.</p>
 
-        <p>Then, the model is fine-tuned for predicting perturbation effects, using an autoregressive next-token prediction objective on ground-truth perturbation outcomes across over 10 datasets, 235 cell lines, 20 tissues and disease states and 15k perturbation types.</p>
+        <p>Then, the model is fine-tuned for predicting perturbation effects, using a next-token prediction objective on true perturbation outcomes across 235 cell lines, 20 tissues and disease states and 15k perturbation types.</p>
 
-        <p>Importantly, the model does not predict the full perturbed expression directly. Instead, it predicts the residual perturbation (after subtracting the empirical mean gene perturbation), to focus the model capacity on perturbation-specific genes that differ from shared population-level trends. They call the unperturbed cell expression plus the mean population gene shift the “mean-shift baseline”, which is what they are trying to beat. The mean population gene shift is computed, for example, on the same perturbation but different cell lines available in training if we test on a new cell line, or on the same cell but different perturbations available in training if we test on an unseen perturbation.</p>
+        <p>Importantly, the model does not predict the full perturbed expression directly. Instead, it predicts the residual perturbation (after subtracting the empirical mean gene perturbation), to focus the model capacity on perturbation-specific genes that differ from shared population-level trends. They call the unperturbed cell expression plus the mean population gene shift the “mean-shift baseline”, which is what they are trying to beat. The mean population gene shift is an average over the closest examples available in training. For example, if we test on a new cell line, it is the average shift that the same perturbation caused in the cell lines available during training. If we test on an unseen perturbation, it is the average shift the perturbations seen during training caused in the same cell line.</p>
 
         <figure class="diagram" aria-labelledby="fig-residual-cap">
           <svg viewBox="0 0 640 270" role="img" aria-label="In expression space, three control cells A, B and C each move by the same dashed mean-shift arrow to their own mean-shift baseline. From each baseline, an orange residual arrow of a different length and direction goes to the matching perturbed cell A, B or C.">
@@ -645,11 +645,11 @@
           <li>the <strong>task instruction</strong>, which is just, in natural language, the modeling objective of predicting how much genes have shifted on top of the mean population shift</li>
           <li>the <strong>type and name of the perturbation</strong> (a SMILES string for small-molecule drugs and gene symbols for genetic and cytokine interventions), alongside other contextual annotations describing it (e.g. for molecular drugs, the dosage, or for genetic and cytokine ones, a textual description of the function of the gene)</li>
           <li>the <strong>cellular background</strong> (cell name, cell type, cell line description)</li>
-          <li>the <strong>unperturbed gene expression</strong> (of the top 1000 genes that are most highly expressed) and the pre-computed mean population shift of these genes on the perturbation</li>
-          <li>a <strong>final generation prefix</strong> (“Target:”), after which we expect the model to answer with a sequence of residual shifts, ranked from biggest in magnitude to smallest, alternating positive and negative (e.g. +Gene1, -Gene2, etc.)</li>
+          <li>the <strong>unperturbed gene expression</strong> (of the top 1000 genes that are most highly expressed) and the pre-computed mean population shift of these genes after the perturbation</li>
+          <li>a <strong>final generation prefix</strong>, after which we expect the model to answer with a sequence of residual shifts, ranked from biggest in magnitude to smallest, alternating positive and negative (e.g. +Gene1, -Gene2, etc.)</li>
         </ul>
 
-        <p>Finally, the ranked list of residuals the model generates is transformed into a numerical shift value for each residual, through a dataset-specific MLP head attached on top (called the “expression reconstruction decoder”). The MLP input is built from features of each predicted gene, like its sign and its rank in the list, and which conditioning task we are in. Unpredicted genes remain at their “mean-shift baseline” values (by setting the residual to zero). This idea, that in scientific contexts LLMs are better at rankings than at providing actual scores, has been explored in other works too (<a class="cite" href="#ref-desanti2026">De Santi et al., 2026</a>, a very nice paper worth checking out). The MLP is trained via an asymmetric loss, which penalizes overprediction of the perturbation effect magnitude.</p>
+        <p>Finally, the ranked list of residuals the model generates is transformed into a numerical shift value for each residual, through a dataset-specific MLP head attached on top (called the “expression reconstruction decoder”). The MLP input is built from features of each predicted gene, like its sign and its rank in the list, and which conditioning task we are in. Unpredicted genes remain at their “mean-shift baseline” values (by setting the residual to zero). This idea, that in scientific contexts LLMs are better at rankings than at providing actual scores, has been explored in other works too (<a class="cite" href="#ref-desanti2026">De Santi et al., 2026</a>). The MLP is trained via an asymmetric loss, which penalizes overprediction of the perturbation effect magnitude.</p>
 
         <h2>How well does it work?</h2>
 
@@ -757,7 +757,7 @@
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>CellGemma’s scaling experiments agree with previous studies on foundation models (<a class="cite" href="#ref-denadel2026">DenAdel et al., 2026</a>) that data volume does not scale performance much and 5% of the data already achieves most of the model's performance. Diversity of data, like including more perturbations, seems to matter much more. This finding is contradictory to what <a class="cite" href="#ref-denadel2026">DenAdel et al. (2026)</a> found, namely that single-cell foundation models did not benefit from naive increases in pre-training diversity.</p>
+              <p>CellGemma’s scaling experiments agree with previous studies on foundation models (<a class="cite" href="#ref-denadel2026">DenAdel et al., 2026</a>) that data volume does not scale performance much and 5% of the data already achieves almost the model's peak score. For CellGemma, diversity of data, like including more perturbations, seems to matter much more. This finding is somewhat contradictory to what <a class="cite" href="#ref-denadel2026">DenAdel et al. (2026)</a> found, namely that single-cell foundation models did not benefit from naive increases in pre-training diversity.</p>
             </div>
           </details>
           <details class="method-card point-card">
@@ -767,12 +767,12 @@
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>The population mean-shift is a surprisingly strong baseline, especially for perturbations seen in training. Conditioning on population-level empirical priors thus seems to provide strong biological anchors, and we can use it to direct the ML model’s capacity toward cell-specific variation instead.</p>
+              <p>The population mean-shift is a surprisingly strong baseline, especially for perturbations seen in training. Conditioning on population-level empirical priors thus seems to provide strong biological anchors, and we can use them to direct the ML model’s capacity toward cell-specific variation instead.</p>
             </div>
           </details>
         </div>
 
-        <h3>Things I disliked</h3>
+        <h3>Things I questioned</h3>
 
         <div class="point-list">
           <details class="method-card point-card">
@@ -783,7 +783,7 @@
             </summary>
             <div class="method-body">
               <p>A question worth raising is whether it is fair for CellGemma to receive “for free” the population mean perturbation shift observed in the training data. Outperforming the mean-shift baseline is considerably easier when that same mean is given as input. The authors show this themselves in the appendix (Figure A.8): an MLP baseline trained to predict the residual rather than the total shift improves substantially, overtaking the mean-shift baseline as well (0.40 vs 0.33 Normalized Recovery). This does not account for all of CellGemma’s gain, but it likely accounts for part of it.</p>
-              <p>Moreover, a mean computed on training data can be misleading when the composition of that data does not reflect the context of the prediction. In particular, it is unclear to me whether providing this baseline makes biological sense when testing on unseen perturbations, where it becomes the cell line’s mean shift over all other training perturbations. The authors describe it as a “background cellular responsiveness”, but the perturbations seen in training may well have effects that are unrelated, or even opposite, to the one being tested. Performance therefore depends on whether the training data happens to contain contexts similar to the test ones.</p>
+              <p>Moreover, a mean computed on training data can be misleading when the composition of that data does not reflect the context of the prediction. In particular, it is unclear to me whether providing this baseline makes biological sense when testing on unseen perturbations, where it becomes the cell line’s mean shift over all other training perturbations. The authors describe it as a “background cellular responsiveness”, but the perturbations seen in training may well have effects that are unrelated, or even opposite, to the one being tested. Performance therefore could depend on whether the training data happens to contain contexts similar to the test ones.</p>
             </div>
           </details>
           <details class="method-card point-card">
@@ -793,15 +793,15 @@
               <span class="method-toggle" aria-hidden="true"></span>
             </summary>
             <div class="method-body">
-              <p>CellGemma achieves a strong DEG \(R^2\) on the top 20–100 most responsive genes, meaning it predicts the magnitude and sign of their shifts well. Its ROC-AUC, however, which requires a genome-wide ranking of all genes, is poor, achieving a Benchmark Score of 0.54, barely above chance, where dense predictors do better. This is likely because CellGemma only generates a short ranked list of the genes which change the most, while the remaining genes are floored and tied.</p>
-              <p>There is also a mismatch in how genes are ranked. The ground-truth top 20–100 DEGs are ranked by a Wilcoxon statistic, whereas CellGemma ranks its own output genes by absolute mean residual, and the two orderings are not the same. Consider a gene where only 20% of cells respond strongly: its mean shift is small, yet it is a highly significant DEG. The Wilcoxon ground truth ranks it high, but CellGemma, ranking by mean, places it low, so such genes are barely reflected in the reported metrics.</p>
+              <p>CellGemma achieves a strong \(R^2\) on the top 20–100 differentially expressed genes (DEGs), meaning it predicts the magnitude and sign of their shifts well. Its ROC-AUC, however, which requires a genome-wide ranking of all genes, is poor, achieving a Benchmark Score of 0.54, barely above chance, where dense predictors do better. This is likely because CellGemma only generates a short ranked list of shifts for the genes most highly expressed in control conditions, while the remaining genes are floored and tied.</p>
+              <p>This is thus a mismatch between which genes are shifted by CellGemma and which genes are evaluated. The ground-truth top 20–100 DEGs are ranked by a Wilcoxon statistic, whereas CellGemma ranks its own input and output genes by absolute expression and absolute shift, and the two orderings are not the same. Consider a gene where only 20% of cells respond strongly: its mean shift is small, yet it is a highly significant DEG. The Wilcoxon ground truth ranks it high, but CellGemma, ranking by mean, places it low. Such genes could be left out of CellGemma's residual predictions and just set to the mean-shift baseline.</p>
               <p>Finally, the Benchmark Score averages performance across all 32 settings and assigns a score of zero to unsupported tasks, explicitly penalizing restricted coverage. In my view this is unfair to methods such as scGPT or GEARS, which were never designed, nor claimed, to run across all regimes.</p>
               <p>Beyond the metrics, there is also an open debate about whether the learned predictions are biologically interpretable at all (see <a href="https://www.lesswrong.com/posts/Qi7xD4HAedcsgGZzj/cellgemma-isn-t-mechanistic" target="_blank" rel="noopener">CellGemma isn’t mechanistic</a>).</p>
             </div>
           </details>
         </div>
 
-        <h3>Things I liked</h3>
+        <h3>Things I appreciated</h3>
 
         <div class="point-list">
           <details class="method-card point-card">
@@ -848,12 +848,12 @@
 
         <h2>Conclusion</h2>
 
-        <p>Perturbation analysis involves predicting how a cell’s gene expression shifts when subjected to genetic perturbations, small-molecule drugs and cytokines. Understanding these responses is central to precision medicine and the development of new treatments. The impact of a perturbation depends on many factors, like cell type and microenvironment, and can have complex cascading effects which are not yet well understood. Although it is a field rich in ML methods, whether deep learning models beat simple baselines, and whether they can generalize well to unseen perturbations and unseen cell types, remain open questions.</p>
+        <p>Perturbation analysis involves predicting how a cell’s gene expression shifts when subjected to genetic perturbations, small-molecule drugs and cytokines. Understanding these responses is central to precision medicine and the development of new treatments. The impact of a perturbation depends on many factors, like cell type and microenvironment, and can have complex cascading effects which are not yet well understood. Although it is a field rich in ML methods, whether deep learning models beat simple baselines, and whether they can generalize well to unseen perturbations and unseen cell lines, remain open questions.</p>
 
-        <p>CellGemma tackles this by adapting a large language model to predict perturbation responses directly, showing promising results on benchmark metrics and in wet lab experiments. This makes it an exciting avenue for finding better cancer therapies.</p>
+        <p>CellGemma tackles this problem by adapting a large language model to predict perturbation responses directly, showing promising results on benchmark metrics and in wet lab experiments. This makes it an exciting avenue for finding better cancer therapies in the future.</p>
 
         <h3>Note</h3>
-        <p>This text was largely inspired and written after reading “Predicting Transcriptional Responses to Diverse Perturbations with CellGemma” (<a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>). The diagrams were generated with Claude Code.</p>
+        <p>This text was largely inspired by “Predicting Transcriptional Responses to Diverse Perturbations with CellGemma” (<a class="cite" href="#ref-cellgemma2026">Wang, Mahmoudieh et al., 2026</a>). The diagrams were generated with Claude Code.</p>
         <p>Thanks to my friend <a href="https://www.linkedin.com/in/annakalygina/" target="_blank" rel="noopener">Anna</a> for showing me her own presentation and takes on this paper, which helped me shape my own.</p>
 
         <details class="refs" id="references">
@@ -884,6 +884,7 @@
             <li id="ref-cellgemma2026">Wang, E., Mahmoudieh, P., Zhou, W., et al. (2026). Predicting Transcriptional Responses to Diverse Perturbations with CellGemma. <em>Google DeepMind / University of Pennsylvania</em>.</li>
             <li id="ref-xcell2026">Wang, C., Karimzadeh, M., Ravindra, N. G., et al. (2026). X-Cell: Scaling causal perturbation prediction across diverse cellular contexts via diffusion language models. <em>bioRxiv</em>.</li>
             <li id="ref-wenkel2026">Wenkel, F., Tu, W., Masschelein, C., et al. (2026). TxPert: using multiple knowledge graphs for prediction of transcriptomic perturbation effects. <em>Nature Biotechnology</em>.</li>
+            <li id="ref-wenteler2025">Wenteler, A., Occhetta, M., Branson, N., et al. (2025). PertEval-scFM: Benchmarking single-cell foundation models for perturbation effect prediction. <em>ICML</em>, PMLR 267:66633–66677.</li>
           </ul>
         </details>
       </div>
