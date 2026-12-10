@@ -17,6 +17,8 @@
       root.setAttribute('data-theme', next);
       try { localStorage.setItem('theme', next); } catch (e) {}
       sync();
+      var frame = document.querySelector('iframe.giscus-frame');
+      if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: next } } }, 'https://giscus.app');
     });
   }
 
@@ -139,4 +141,29 @@
     });
   });
   if (location.hash.indexOf('#ref-') === 0) showRef(location.hash.slice(1));
+
+  // ── Likes & comments on blog posts (giscus, backed by GitHub Discussions in ipopx/blog-comments) ──
+  var giscusBox = document.getElementById('giscus');
+  if (giscusBox) {
+    var gs = document.createElement('script');
+    var cfg = {
+      'data-repo': 'ipopx/blog-comments',
+      'data-repo-id': 'R_kgDOWOSTOA',
+      'data-category': 'Announcements',
+      'data-category-id': 'DIC_kwDOWOSTOM4DNIwD',
+      'data-mapping': 'pathname',
+      'data-strict': '1',
+      'data-reactions-enabled': '1',
+      'data-emit-metadata': '0',
+      'data-input-position': 'top',
+      'data-theme': root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+      'data-lang': 'en',
+      'data-loading': 'lazy'
+    };
+    gs.src = 'https://giscus.app/client.js';
+    gs.async = true;
+    gs.crossOrigin = 'anonymous';
+    Object.keys(cfg).forEach(function (k) { gs.setAttribute(k, cfg[k]); });
+    giscusBox.appendChild(gs);
+  }
 })();
